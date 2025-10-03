@@ -9,7 +9,8 @@ https://www.figma.com/design/mPTLsS9cbQXgXYenJw2sog/Resident-Address-App-Design?
 password:
 scresidency
 
-#running on the dev environment
+# running on the dev environment
+
 there's an error with cors, so it won't let you just run it on whatever browser you have.
 
 in order to run the dev environment, paste this code into powershell:
