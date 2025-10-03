@@ -74,8 +74,6 @@ export default {
       selectedResult: null,
       debounceTimer: null,
       fieldMap: {
-        attributes: "Attributes",
-        geometry: "Geometry",
         BLDG_ADRES: "Street Address",
         JURIS: "Jurisdiction",
         AIN: "Parcel Number",
@@ -102,20 +100,24 @@ export default {
       }
     };
   },
-  computed: {
-    displayFields() {
-      if (!this.selectedResult) return [];
+computed: {
+  displayFields() {
+    if (!this.selectedResult) return [];
 
-      return Object.entries(this.fieldMap).map(([fieldKey, label]) => {
-        const value = this.selectedResult.attributes[fieldKey];
-        return {
-          fieldKey,
-          label,
-          value: value !== undefined && value !== null && value !== "" ? value : "N/A"
-        };
-      });
-    }
-  },
+    return Object.entries(this.fieldMap).map(([fieldKey, label]) => {
+      let value = this.selectedResult.attributes[fieldKey];
+
+      // Trim and check for empty to populate "N/A"
+      if (value === undefined || value === null || (typeof value === "string" && value.trim() === "")) {
+        value = "N/A";
+      } else if (typeof value === "object") {
+        value = JSON.stringify(value);
+      }
+
+      return { fieldKey, label, value };
+    });
+  }
+},
   methods: {
     async onSearch() {
       if (!this.searchQuery || this.searchQuery.trim().length < 1) return;
@@ -153,10 +155,11 @@ export default {
     },
 
     selectResult(result) {
-      this.selectedResult = result;
-      this.searchQuery = result.attributes.BLDG_ADRES;
-      this.results = [];
-    }
+  this.selectedResult = result;
+  this.searchQuery = result.attributes.BLDG_ADRES;
+  this.results = [];
+}
+
   }
 };
 </script>
@@ -183,7 +186,6 @@ button:hover {
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
 }
 
-/* dropdown items */
 .dropdown-item {
   width: 95%;
   margin: 0 auto 8px auto;
@@ -197,11 +199,11 @@ button:hover {
   cursor: pointer;
   transition: background 0.2s;
 }
+
 .dropdown-item:hover {
   background: #e5e7eb;
 }
 
-/* results grid (two columns) */
 .results-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
@@ -211,7 +213,6 @@ button:hover {
   max-width: 700px;
 }
 
-/* result card */
 .result-card {
   padding: 10px 12px;
   border-radius: 12px;
