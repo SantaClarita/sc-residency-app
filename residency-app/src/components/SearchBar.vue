@@ -34,7 +34,7 @@
       <!-- dropdown -->
       <div v-if="results.length && !selectedResult" class="search-dropdown">
         <div
-          v-for="(result, idx) in results.slice(0, 4)"
+          v-for="(result, idx) in results"
           :key="idx"
           class="dropdown-item"
           @click="selectResult(result)"
