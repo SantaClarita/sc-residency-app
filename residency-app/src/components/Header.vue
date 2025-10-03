@@ -32,9 +32,7 @@ export default {
       </div>
     </div>
   </header>
-  <div
-    class="w-[768px] mx-auto h-[40px] flex items-center justify-center text-black text-[25px] font-normal italic font-['Helvetica_LT_Pro_Oblique'] bg-none"
-  >
-    Find details about your residency and zone.
-  </div>
+  <div class="italic text-[25px]" style="font-family: 'helvetica lt pro', Arial, sans-serif;">
+  Find details about your residency and zone.
+</div>
 </template>
