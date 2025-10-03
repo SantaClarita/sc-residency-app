@@ -32,7 +32,7 @@ export default {
       </div>
     </div>
   </header>
-  <div class="italic text-[25px]" style="font-family: 'helvetica lt pro', Arial, sans-serif;">
+  <div class="italic text-[25px] mt-5" style="font-family: 'helvetica lt pro', Arial, sans-serif;">
   Find details about your residency and zone.
-</div>
+  </div>
 </template>

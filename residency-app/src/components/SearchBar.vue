@@ -30,7 +30,7 @@
     </button>
   </div>
   <div
-    class="flex items-center justify-start h-[20px] w-[712px] mt-5 mx-auto text-black text-left text-sm font-normal font-sans bg-transparent"
+  class="flex items-center justify-start h-[20px] w-[712px] mt-3 mx-auto text-black text-left text-[10px] font-normal font-sans bg-transparent"
   >
     <p>
       Disclaimer: Every reasonable effort has been made to ensure the accuracy
