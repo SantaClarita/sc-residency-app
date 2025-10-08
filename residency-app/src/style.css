@@ -1,7 +1,8 @@
 @import "tailwindcss";
 
 @theme {
-      --sc-green: #14A552; 
+      --sc-green: #14A552;
+      --sc-blue: #225CAE; 
     }
 
 :root {

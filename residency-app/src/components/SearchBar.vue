@@ -31,6 +31,16 @@
         </button>
       </div>
 
+      <!-- clear button -->
+      <button
+        type="button"
+        class="flex items-center justify-center mt-2 px-5 pt-2 font-bold text-sc-blue tracking-wider text-center hover:text-[var(--sc-green)] rounded-[10px] border-transparent focus:border-transparent focus:ring-0 outline-none"
+        style="box-shadow: none;"
+        @click="onClear"
+      >
+        CLEAR
+      </button>
+
       <!-- dropdown -->
       <div v-if="results.length && !selectedResult" class="search-dropdown">
         <div
@@ -138,6 +148,13 @@ computed: {
       } finally {
         this.isLoading = false;
       }
+    },
+
+    onClear() {
+      console.log('Clearing search');
+      this.searchQuery = '';
+      this.results = [];
+      this.alert = false;
     },
 
     checkAutoSearch() {
