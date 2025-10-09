@@ -1,83 +1,12 @@
-<template>
-  <div>
-    <!-- wrapper must be relative for absolute dropdown anchoring -->
-    <div style="position: relative; width: 712px; margin: 16px auto 0 auto;">
-      <!-- search bar -->
-      <div
-        class="flex rounded-md border-2 overflow-hidden"
-        style="border-color: var(--sc-green);"
-      >
-        <input
-          type="text"
-          v-model="searchQuery"
-          placeholder="Enter Your Address..."
-          class="w-full outline-none bg-white text-gray-600 text-sm px-4 py-3"
-          @keyup.enter="onSearch"
-          @input="checkAutoSearch"
-        />
-        <button
-          type="button"
-          class="flex items-center justify-center px-5"
-          style="background-color: var(--sc-green); border-radius: 0"
-          @click="onSearch"
-        >
-          <!-- search icon -->
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192.904 192.904" width="16px">
-            <path
-              d="m190.707 180.101-47.078-47.077c11.702-14.072 18.752-32.142 18.752-51.831C162.381 36.423 125.959 0 81.191 0 36.422 0 0 36.423 0 81.193c0 44.767 36.422 81.187 81.191 81.187 19.688 0 37.759-7.049 51.831-18.751l47.079 47.078a7.474 7.474 0 0 0 5.303 2.197 7.498 7.498 0 0 0 5.303-12.803zM15 81.193C15 44.694 44.693 15 81.191 15c36.497 0 66.189 29.694 66.189 66.193 0 36.496-29.692 66.187-66.189 66.187C44.693 147.38 15 117.689 15 81.193z"
-              fill="white"
-            />
-          </svg>
-        </button>
-      </div>
-
-      <!-- clear button -->
-      <button
-        type="button"
-        class="flex items-center justify-center mt-2 px-5 pt-2 font-bold text-[var(--sc-blue)] tracking-wider text-center hover:text-[var(--sc-green)] rounded-[10px] border-transparent focus:border-transparent focus:ring-0 outline-none"
-        style="box-shadow: none;"
-        @click="onClear"
-      >
-        CLEAR
-      </button>
-
-      <!-- dropdown -->
-      <div v-if="results.length && !selectedResult" class="search-dropdown">
-        <div
-          v-for="(result, idx) in results"
-          :key="idx"
-          class="dropdown-item"
-          @click="selectResult(result)"
-        >
-          <div class="result-text font-helvetica-lt-pro">
-            {{ result.attributes.BLDG_ADRES }}
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- selected result cards -->
-
-    <div v-if="selectedResult" class="results-grid">
-      <div
-        v-for="field in displayFields"
-        :key="field.fieldKey"
-        class="result-card"
-      >
-        <div class="text-neutral-700 text-xl font-bold font-rubik">{{ field.label }}</div>
-        <div class="text-black text-base result-text font-helvetica-lt-pro">
-          {{ field.value }}
-        </div>
-      </div>
-    </div>
-  </div>
-</template>
-
 <script>
+import proj4 from "proj4";
+
 export default {
   name: "SearchBar",
   data() {
     return {
+  center: { lat: 40.689247, lng: -74.044502 },
+  markerPosition: null,
       searchQuery: "",
       isLoading: false,
       alert: false,
@@ -172,15 +101,115 @@ computed: {
       }, 300);
     },
 
+    // This information was populated from the old search look up
     selectResult(result) {
-  this.selectedResult = result;
-  this.searchQuery = result.attributes.BLDG_ADRES;
-  this.results = [];
-}
+      this.selectedResult = result;
+      this.searchQuery = result.attributes.BLDG_ADRES;
+      this.results = [];
+      if (result.geometry && result.geometry.x && result.geometry.y) {
+        const statePlaneCalV = '+proj=lcc +lat_1=34.03333333333333 +lat_2=35.46666666666667 +lat_0=33.5 +lon_0=-118 +x_0=2000000.0 +y_0=500000.0 +ellps=GRS80 +datum=NAD83 +units=us-ft +no_defs';
+        const wgs84 = '+proj=longlat +datum=WGS84 +no_defs';
+        proj4.defs('EPSG:2229', statePlaneCalV);
+        proj4.defs('EPSG:4326', wgs84);
+        const [lng, lat] = proj4('EPSG:2229', 'EPSG:4326', [result.geometry.x, result.geometry.y]);
+        this.center = { lat, lng };
+        this.markerPosition = { lat, lng };
+      }
+    }
 
   }
 };
 </script>
+
+
+<template>
+  <div>
+    <div style="position: relative; width: 712px; margin: 16px auto 0 auto;">
+      <!-- search bar -->
+      <div
+        class="flex rounded-md border-2 overflow-hidden"
+        style="border-color: var(--sc-green);"
+      >
+        <input
+          type="text"
+          v-model="searchQuery"
+          placeholder="Enter Your Address..."
+          class="w-full outline-none bg-white text-gray-600 text-sm px-4 py-3"
+          @keyup.enter="onSearch"
+          @input="checkAutoSearch"
+        />
+        <button
+          type="button"
+          class="flex items-center justify-center px-5"
+          style="background-color: var(--sc-green); border-radius: 0"
+          @click="onSearch"
+        >
+          <!-- search icon -->
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192.904 192.904" width="16px">
+            <path
+              d="m190.707 180.101-47.078-47.077c11.702-14.072 18.752-32.142 18.752-51.831C162.381 36.423 125.959 0 81.191 0 36.422 0 0 36.423 0 81.193c0 44.767 36.422 81.187 81.191 81.187 19.688 0 37.759-7.049 51.831-18.751l47.079 47.078a7.474 7.474 0 0 0 5.303 2.197 7.498 7.498 0 0 0 5.303-12.803zM15 81.193C15 44.694 44.693 15 81.191 15c36.497 0 66.189 29.694 66.189 66.193 0 36.496-29.692 66.187-66.189 66.187C44.693 147.38 15 117.689 15 81.193z"
+              fill="white"
+            />
+          </svg>
+        </button>
+      </div>
+
+      <!-- clear button -->
+      <button
+        type="button"
+        class="flex items-center justify-center mt-2 px-5 pt-2 font-bold text-[var(--sc-blue)] tracking-wider text-center hover:text-[var(--sc-green)] rounded-[10px] border-transparent focus:border-transparent focus:ring-0 outline-none"
+        style="box-shadow: none;"
+        @click="onClear"
+      >
+        CLEAR
+      </button>
+
+      <!-- dropdown -->
+      <div v-if="results.length && !selectedResult" class="search-dropdown">
+        <div
+          v-for="(result, idx) in results"
+          :key="idx"
+          class="dropdown-item"
+          @click="selectResult(result)"
+        >
+          <div class="result-text font-helvetica-lt-pro">
+            {{ result.attributes.BLDG_ADRES }}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- google maps integration -->
+    <div v-if="selectedResult" class="flex justify-center">
+      <GMapMap
+        :center="center"
+        :zoom="17"
+        map-type-id="terrain"
+        :options="{ zoomControl: true }"
+        class="w-1/2 w-[700px] h-[300px]"
+      >
+        <template v-if="markerPosition">
+          <GMapMarker :position="markerPosition" />
+        </template>
+      </GMapMap>
+    </div>
+
+    <!-- selected result cards -->
+    <div v-if="selectedResult" class="results-grid">
+      <div
+        v-for="field in displayFields"
+        :key="field.fieldKey"
+        class="result-card"
+      >
+        <div class="text-neutral-700 text-xl font-bold font-rubik">{{ field.label }}</div>
+        <div class="text-black text-base result-text font-helvetica-lt-pro">
+          {{ field.value }}
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
 
 <style scoped>
 button:focus,
