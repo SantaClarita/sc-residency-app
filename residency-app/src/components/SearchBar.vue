@@ -37,7 +37,15 @@ export default {
         POOL_SPA: "Pool or Spa",
         RD_ZONE: "Sheriff's Reporting District",
         ACRES: "Acreage Size (GIS)"
-      }
+      },
+      categories: {
+      "About Your Property": ["BLDG_ADRES", "AIN", "TRACTNUM", "YEARBUILT", "ACRES"],
+      "Location & Neighborhood": ["JURIS", "CouncilDis", "RD_ZONE", "ZONING", "UDC_CODE", "GENPLAN"],
+      "Features": ["OAKTREE", "POOL_SPA"],
+      "Safety & Environment": ["FIREZONE", "DFIRM"],
+      "Services": ["TRASHDAY", "SWEEPDAY", "SMD", "WATERPURV", "LAMD"],
+      "Nearby/Context": ["XSTREETMAJ", "XSTREETMIN", "ANNEX"]
+      },
     };
   },
 computed: {
@@ -56,6 +64,28 @@ computed: {
 
       return { fieldKey, label, value };
     });
+  },
+  groupedFields() {
+    if (!this.selectedResult) return {};
+
+    const grouped = {};
+
+    for (const [groupName, keys] of Object.entries(this.categories)) {
+      grouped[groupName] = keys
+        .map(fieldKey => {
+          const label = this.fieldMap[fieldKey];
+          let value = this.selectedResult.attributes[fieldKey];
+
+          if (value === undefined || value === null || (typeof value === "string" && value.trim() === "")) {
+            value = "N/A";
+          }
+
+          return { fieldKey, label, value };
+        })
+        .filter(f => f.label); // only include known fields
+    }
+
+    return grouped;
   }
 },
   methods: {
@@ -180,30 +210,36 @@ computed: {
     </div>
 
     <!-- google maps integration -->
-    <div v-if="selectedResult" class="flex justify-center">
-      <GMapMap
-        :center="center"
-        :zoom="17"
-        map-type-id="terrain"
-        :options="{ zoomControl: true }"
-        class="w-1/2 w-[700px] h-[300px]"
-      >
-        <template v-if="markerPosition">
-          <GMapMarker :position="markerPosition" />
-        </template>
-      </GMapMap>
-    </div>
+  <div v-if="selectedResult" class="flex justify-center">
+    <GMapMap
+      :center="center"
+      :zoom="17"
+      map-type-id="terrain"
+      :options="{ zoomControl: true }"
+      class="w-1/2 w-[80vh] h-[40vh]"
+    >
+      <template v-if="markerPosition">
+        <GMapMarker :position="markerPosition" />
+      </template>
+    </GMapMap>
+  </div>
 
-    <!-- selected result cards -->
-    <div v-if="selectedResult" class="results-grid">
-      <div
-        v-for="field in displayFields"
-        :key="field.fieldKey"
-        class="result-card"
-      >
-        <div class="text-neutral-700 text-xl font-bold font-rubik">{{ field.label }}</div>
-        <div class="text-black text-base result-text font-helvetica-lt-pro">
-          {{ field.value }}
+
+    <!-- grouped result cards -->
+    <div v-if="selectedResult" class="max-w-[768px] mx-auto mt-6">
+
+      <div v-for="(fields, groupName) in groupedFields" :key="groupName" class="mb-8">
+        <h2 class="text-xl font-bold text-[var(--sc-green)] mb-3 pb-1">{{ groupName }}</h2>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div
+            v-for="field in fields"
+            :key="field.fieldKey"
+            class="result-card bg-white p-4 rounded-lg shadow-sm border border-gray-200"
+          >
+            <div class="text-neutral-700 font-semibold">{{ field.label }}</div>
+            <div class="text-black">{{ field.value }}</div>
+          </div>
         </div>
       </div>
     </div>
