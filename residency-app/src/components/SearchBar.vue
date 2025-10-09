@@ -34,7 +34,7 @@
       <!-- clear button -->
       <button
         type="button"
-        class="flex items-center justify-center mt-2 px-5 pt-2 font-bold text-sc-blue tracking-wider text-center hover:text-[var(--sc-green)] rounded-[10px] border-transparent focus:border-transparent focus:ring-0 outline-none"
+        class="flex items-center justify-center mt-2 px-5 pt-2 font-bold text-[var(--sc-blue)] tracking-wider text-center hover:text-[var(--sc-green)] rounded-[10px] border-transparent focus:border-transparent focus:ring-0 outline-none"
         style="box-shadow: none;"
         @click="onClear"
       >
@@ -57,6 +57,7 @@
     </div>
 
     <!-- selected result cards -->
+
     <div v-if="selectedResult" class="results-grid">
       <div
         v-for="field in displayFields"
@@ -151,9 +152,9 @@ computed: {
     },
 
     onClear() {
-      console.log('Clearing search');
       this.searchQuery = '';
       this.results = [];
+      this.selectedResult = null;
       this.alert = false;
     },
 
@@ -190,11 +191,11 @@ button:hover {
 
 .search-dropdown {
   position: absolute;
-  top: 100%;
+  top: 70%;
   left: 50%;
   transform: translateX(-50%);
   width: 712px;
-  background: #fff;
+  background: #ffffff;
   border-radius: 0 0 8px 8px;
   z-index: 10;
   max-height: 240px;
@@ -209,7 +210,7 @@ button:hover {
   padding: 12px 16px;
   border-radius: 8px;
   border: 1px solid #14a552;
-  background: #f9f9f9;
+  background: #ffffff;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -218,7 +219,8 @@ button:hover {
 }
 
 .dropdown-item:hover {
-  background: #e5e7eb;
+  background: #14a552;
+  color: #fff !important;
 }
 
 .results-grid {
@@ -250,7 +252,7 @@ button:hover {
 }
 
 .result-text {
-  color: #000;
+
   font-size: 1rem;
 }
 </style>
