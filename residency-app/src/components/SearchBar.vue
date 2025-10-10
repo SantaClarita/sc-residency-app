@@ -220,7 +220,7 @@ watch: {
       <!-- clear button -->
       <button
         type="button"
-        class="flex items-center justify-center mt-2 pt-2 font-bold text-[var(--sc-blue)] tracking-wider hover:text-[var(--sc-green)] rounded-[10px] border-transparent focus:border-transparent focus:ring-0 outline-none -ml-8"
+        class="flex items-center justify-center mt-2 pt-2 font-bold text-[var(--sc-blue)] tracking-wider hover:text-[var(--sc-green)] rounded-[10px] border-transparent focus:border-transparent focus:ring-0 outline-none -ml-7"
         style="box-shadow: none;"
         @click="onClear"
       >
@@ -243,7 +243,7 @@ watch: {
     </div>
 
     <!-- google maps integration -->
-  <div v-if="selectedResult" class="flex justify-center">
+  <div v-if="selectedResult" class="flex justify-center mt-3">
     <GMapMap
       :center="center"
       :zoom="17"
