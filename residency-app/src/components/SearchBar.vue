@@ -9,7 +9,6 @@ interface Feature {
 
 export default defineComponent({
   name: "SearchBar",
-
   data() {
     return {
       center: { lat: 40.689247, lng: -74.044502 },
@@ -59,11 +58,11 @@ export default defineComponent({
   },
 
   computed: {
-    displayFields(): { fieldKey: string; label: string; value: any }[] {
+    displayFields() {
       if (!this.selectedResult) return [];
       return Object.entries(this.fieldMap).map(([fieldKey, label]) => {
         let value = this.selectedResult!.attributes[fieldKey];
-        if (value === undefined || value === null || (typeof value === "string" && value.trim() === "")) {
+        if (!value || (typeof value === "string" && value.trim() === "")) {
           value = "N/A";
         } else if (typeof value === "object") {
           value = JSON.stringify(value);
@@ -72,63 +71,51 @@ export default defineComponent({
       });
     },
 
-    groupedFields(): Record<string, { fieldKey: string; label: string; value: any }[]> {
+    groupedFields() {
       if (!this.selectedResult) return {};
-      const grouped: Record<string, { fieldKey: string; label: string; value: any }[]> = {};
+      const grouped: Record<string, any[]> = {};
       for (const [groupName, keys] of Object.entries(this.categories)) {
-        grouped[groupName] = keys
-          .map((fieldKey) => {
-            const label = this.fieldMap[fieldKey];
-            let value = this.selectedResult!.attributes[fieldKey];
-            if (value === undefined || value === null || (typeof value === "string" && value.trim() === "")) {
-              value = "N/A";
-            }
-            return { fieldKey, label, value };
-          })
-          .filter((f) => f.label);
+        grouped[groupName] = keys.map((fieldKey) => {
+          const label = this.fieldMap[fieldKey];
+          let value = this.selectedResult!.attributes[fieldKey];
+          if (!value || (typeof value === "string" && value.trim() === "")) {
+            value = "N/A";
+          }
+          return { fieldKey, label, value };
+        }).filter((f) => f.label);
       }
       return grouped;
     },
   },
 
-watch: {
-  '$route.query': {
-    immediate: true,
-    async handler(this: any, newQuery: Record<string, string | undefined>) {
-      const queryText = newQuery.query;
-      const ain = newQuery.ain;
-
-      if (queryText && queryText !== this.searchQuery) {
-        this.searchQuery = queryText;
-        await this.onSearch();
-
-        // if the link also includes an AIN, auto-select that result
-        if (ain && Array.isArray(this.results)) {
-          const match = this.results.find(
-            (r: any) => r.attributes?.AIN?.toString() === ain.toString()
-          );
-          if (match) {
-            this.selectResult(match);
+  watch: {
+    '$route.query': {
+      immediate: true,
+      async handler(this: any, newQuery: Record<string, string | undefined>) {
+        const queryText = newQuery.query;
+        const ain = newQuery.ain;
+        if (queryText && queryText !== this.searchQuery) {
+          this.searchQuery = queryText;
+          await this.onSearch();
+          if (ain && Array.isArray(this.results)) {
+            const match = this.results.find(
+              (r: any) => r.attributes?.AIN?.toString() === ain.toString()
+            );
+            if (match) this.selectResult(match);
           }
         }
-      }
+      },
     },
   },
-},
+
   methods: {
-    async onSearch(): Promise<void> {
-      if (!this.searchQuery || this.searchQuery.trim().length < 1) return;
-
-      this.$router.replace({
-        query: { ...this.$route.query, query: this.searchQuery.trim() },
-      });
-
+    async onSearch() {
+      if (!this.searchQuery?.trim()) return;
+      this.$router.replace({ query: { ...this.$route.query, query: this.searchQuery.trim() } });
       this.isLoading = true;
       this.alert = false;
-
       const replacedString = this.searchQuery.replace(/#/g, "%23");
       const query = `https://maps.santa-clarita.com/arcgis/rest/services/Property/MapServer/2/query?where=BLDG_ADRES+LIKE+%27%25${replacedString}%25%27&outFields=*&returnGeometry=true&f=pjson`;
-
       try {
         const response = await fetch(query, { method: "POST" });
         const data = await response.json();
@@ -141,7 +128,7 @@ watch: {
       }
     },
 
-    onClear(): void {
+    onClear() {
       this.searchQuery = "";
       this.results = [];
       this.selectedResult = null;
@@ -149,26 +136,22 @@ watch: {
       this.$router.replace({ query: {} });
     },
 
-    checkAutoSearch(): void {
+    checkAutoSearch() {
       this.selectedResult = null;
       if (this.debounceTimer) clearTimeout(this.debounceTimer);
       this.debounceTimer = window.setTimeout(() => {
         const wordCount = this.searchQuery.trim().split(/\s+/).filter(Boolean).length;
-        if (wordCount >= 2) {
-          this.onSearch();
-        }
-      }, 300);
+        if (wordCount >= 2) this.onSearch();
+      }, 1000);
     },
 
-    selectResult(result: Feature): void {
+    selectResult(result: Feature) {
       this.selectedResult = result;
       this.searchQuery = result.attributes.BLDG_ADRES;
       this.results = [];
-
       this.$router.replace({
         query: { ...this.$route.query, query: this.searchQuery, ain: result.attributes.AIN },
       });
-
       if (result.geometry?.x && result.geometry?.y) {
         const statePlaneCalV =
           "+proj=lcc +lat_1=34.03333333333333 +lat_2=35.46666666666667 +lat_0=33.5 +lon_0=-118 +x_0=2000000.0 +y_0=500000.0 +ellps=GRS80 +datum=NAD83 +units=us-ft +no_defs";
@@ -184,15 +167,12 @@ watch: {
 });
 </script>
 
-
 <template>
   <div>
-    <div style="position: relative; width: 712px; margin: 16px auto 0 auto;">
-      <!-- search bar -->
-      <div
-        class="flex rounded-md border-2 overflow-hidden"
-        style="border-color: var(--sc-green);"
-      >
+    <!-- Search Container -->
+    <div class="relative w-[712px] mt-4 mx-auto">
+      <!-- Search bar -->
+      <div class="flex rounded-md border-2 overflow-hidden border-[var(--sc-green)]">
         <input
           type="text"
           v-model="searchQuery"
@@ -203,12 +183,10 @@ watch: {
         />
         <button
           type="button"
-          class="flex items-center justify-center px-5"
-          style="background-color: var(--sc-green); border-radius: 0"
+          class="flex items-center justify-center px-5 bg-[var(--sc-green)] rounded-none"
           @click="onSearch"
         >
-          <!-- search icon -->
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192.904 192.904" width="16px">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192.904 192.904" width="16">
             <path
               d="m190.707 180.101-47.078-47.077c11.702-14.072 18.752-32.142 18.752-51.831C162.381 36.423 125.959 0 81.191 0 36.422 0 0 36.423 0 81.193c0 44.767 36.422 81.187 81.191 81.187 19.688 0 37.759-7.049 51.831-18.751l47.079 47.078a7.474 7.474 0 0 0 5.303 2.197 7.498 7.498 0 0 0 5.303-12.803zM15 81.193C15 44.694 44.693 15 81.191 15c36.497 0 66.189 29.694 66.189 66.193 0 36.496-29.692 66.187-66.189 66.187C44.693 147.38 15 117.689 15 81.193z"
               fill="white"
@@ -217,58 +195,55 @@ watch: {
         </button>
       </div>
 
-      <!-- clear button -->
+      <!-- Clear button -->
       <button
         type="button"
-        class="flex items-center justify-center mt-2 pt-2 font-bold text-[var(--sc-blue)] tracking-wider hover:text-[var(--sc-green)] rounded-[10px] border-transparent focus:border-transparent focus:ring-0 outline-none -ml-7"
-        style="box-shadow: none;"
+        class="flex items-center justify-center mt-2 pt-2 font-bold text-[var(--sc-blue)] tracking-wider hover:text-[var(--sc-green)] rounded-[10px] border-transparent focus:ring-0 outline-none -ml-7 shadow-none"
         @click="onClear"
       >
         CLEAR
       </button>
 
-      <!-- dropdown -->
-      <div v-if="results.length && !selectedResult" class="search-dropdown">
+      <!-- Dropdown -->
+      <div
+        v-if="results.length && !selectedResult"
+        class="absolute top-[70%] left-1/2 -translate-x-1/2 w-[712px] bg-white rounded-b-lg z-10 max-h-[240px] overflow-y-auto py-2"
+      >
         <div
           v-for="(result, idx) in results"
           :key="idx"
-          class="dropdown-item"
+          class="w-[95%] mx-auto mb-2 p-3 border border-[var(--sc-green)] bg-white flex flex-col gap-1 rounded-lg cursor-pointer transition-colors duration-200 hover:bg-[var(--sc-green)] hover:text-white font-[helvetica]"
           @click="selectResult(result)"
         >
-          <div class="result-text font-helvetica-lt-pro">
-            {{ result.attributes.BLDG_ADRES }}
-          </div>
+          <div class="text-base">{{ result.attributes.BLDG_ADRES }}</div>
         </div>
       </div>
     </div>
 
-    <!-- google maps integration -->
-  <div v-if="selectedResult" class="flex justify-center mt-3">
-    <GMapMap
-      :center="center"
-      :zoom="17"
-      map-type-id="terrain"
-      :options="{ zoomControl: true }"
-      class="w-1/2 w-[80vh] h-[40vh]"
-    >
-      <template v-if="markerPosition">
-        <GMapMarker :position="markerPosition" />
-      </template>
-    </GMapMap>
-  </div>
+    <!-- Google Maps -->
+    <div v-if="selectedResult" class="flex justify-center mt-3">
+      <GMapMap
+        :center="center"
+        :zoom="17"
+        map-type-id="terrain"
+        :options="{ zoomControl: true }"
+        class="w-1/2 w-[80vh] h-[40vh]"
+      >
+        <template v-if="markerPosition">
+          <GMapMarker :position="markerPosition" />
+        </template>
+      </GMapMap>
+    </div>
 
-
-    <!-- grouped result cards -->
+    <!-- Grouped results -->
     <div v-if="selectedResult" class="max-w-[768px] mx-auto mt-6">
-
       <div v-for="(fields, groupName) in groupedFields" :key="groupName" class="mb-8">
         <h2 class="text-xl font-bold text-[var(--sc-green)] mb-3 pb-1">{{ groupName }}</h2>
-
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div
             v-for="field in fields"
             :key="field.fieldKey"
-            class="result-card bg-white p-4 rounded-lg border border-gray-200"
+            class="bg-white p-4 rounded-lg border-2 border-gray-300 flex flex-col gap-2"
           >
             <div class="text-neutral-700 font-semibold">{{ field.label }}</div>
             <div class="text-black">{{ field.value }}</div>
@@ -278,77 +253,3 @@ watch: {
     </div>
   </div>
 </template>
-
-
-<style scoped>
-button:focus,
-button:hover {
-  outline: none;
-  box-shadow: none;
-}
-
-.search-dropdown {
-  position: absolute;
-  top: 70%;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 712px;
-  background: #ffffff;
-  border-radius: 0 0 8px 8px;
-  z-index: 10;
-  max-height: 240px;
-  overflow-y: auto;
-  padding: 8px 0;
-}
-
-.dropdown-item {
-  width: 95%;
-  margin: 0 auto 8px auto;
-  padding: 12px 16px;
-  border-radius: 8px;
-  border: 1px solid #14a552;
-  background: #ffffff;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  cursor: pointer;
-  transition: background 0.2s;
-}
-
-.dropdown-item:hover {
-  background: #14a552;
-  color: #fff !important;
-}
-
-.results-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-  gap: 20px;
-  margin: 24px auto 0 auto;
-  width: 95%;
-  max-width: 700px;
-}
-
-.result-card {
-  padding: 10px 12px;
-  border-radius: 12px;
-  border: 2px solid #D7D7D7;
-  background: #fff;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  word-wrap: break-word;
-}
-
-.font-helvetica-lt-pro {
-  font-family: 'Helvetica LT Pro', Helvetica, Arial, sans-serif;
-}
-.font-rubik {
-  font-family: 'Rubik', sans-serif;
-}
-
-.result-text {
-
-  font-size: 1rem;
-}
-</style>
