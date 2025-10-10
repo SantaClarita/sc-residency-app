@@ -13,26 +13,21 @@ export default {
 </script>
 
 <template>
-  <header
-    class="main-header w-[768px] mx-auto h-[113px] overflow-hidden relative"
-  >
-    <img
-      :src="headerImage"
-      alt="Header image"
-      class="w-[768px] min-h-[180px] object-cover blur-[2px]"
-      style="transform: translateY(-150px)"
-    />
-    <div
-      class="absolute top-0 left-0 w-full h-full flex items-center justify-center pointer-events-none"
-    >
-      <div
-        class="w-[685px] text-center justify-center text-white text-4xl font-bold font-['Helvetica_LT_Pro']"
-      >
-        RESIDENCY LOOK-UP
-      </div>
+<header class="main-header w-full max-w-[768px] mx-auto h-[113px] sm:h-[180px] relative overflow-hidden">
+  <img
+    :src="headerImage"
+    alt="Header image"
+    class="w-full h-full object-cover object-top blur-[2px]"
+  />
+  <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
+    <div class="mx-auto w-full max-w-[685px] text-center text-white text-4xl font-bold font-['Helvetica_LT_Pro'] px-4 sm:px-0">
+      RESIDENCY LOOK-UP
     </div>
-  </header>
-  <div class="italic text-[25px] mt-5" style="font-family: 'helvetica lt pro', Arial, sans-serif;">
-  Find details about your residency and zone.
+  </div>
+</header>
+
+
+  <div class="italic text-[25px] mt-5 px-4 sm:px-0" style="font-family: 'helvetica lt pro', Arial, sans-serif;">
+    Find details about your residency and zone.
   </div>
 </template>

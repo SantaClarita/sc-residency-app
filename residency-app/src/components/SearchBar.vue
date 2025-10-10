@@ -183,7 +183,8 @@ export default defineComponent({
         />
         <button
           type="button"
-          class="flex items-center justify-center px-5 bg-[var(--sc-green)] rounded-none"
+          class="flex items-center justify-center px-5"
+          style="background-color: var(--sc-green); border-radius: 0"
           @click="onSearch"
         >
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192.904 192.904" width="16">
