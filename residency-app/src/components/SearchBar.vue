@@ -1,18 +1,26 @@
-<script>
+<script lang="ts">
+import { defineComponent } from "vue";
 import proj4 from "proj4";
 
-export default {
+interface Feature {
+  attributes: Record<string, any>;
+  geometry?: { x: number; y: number };
+}
+
+export default defineComponent({
   name: "SearchBar",
+
   data() {
     return {
-  center: { lat: 40.689247, lng: -74.044502 },
-  markerPosition: null,
+      center: { lat: 40.689247, lng: -74.044502 },
+      markerPosition: null as { lat: number; lng: number } | null,
       searchQuery: "",
       isLoading: false,
       alert: false,
-      results: [],
-      selectedResult: null,
-      debounceTimer: null,
+      results: [] as Feature[],
+      selectedResult: null as Feature | null,
+      debounceTimer: null as number | null,
+
       fieldMap: {
         BLDG_ADRES: "Street Address",
         JURIS: "Jurisdiction",
@@ -38,59 +46,82 @@ export default {
         RD_ZONE: "Sheriff's Reporting District",
         ACRES: "Acreage Size (GIS)"
       },
+
       categories: {
-      "About Your Property": ["BLDG_ADRES", "AIN", "TRACTNUM", "YEARBUILT", "ACRES"],
-      "Location & Neighborhood": ["JURIS", "CouncilDis", "RD_ZONE", "ZONING", "UDC_CODE", "GENPLAN"],
-      "Features": ["OAKTREE", "POOL_SPA"],
-      "Safety & Environment": ["FIREZONE", "DFIRM"],
-      "Services": ["TRASHDAY", "SWEEPDAY", "SMD", "WATERPURV", "LAMD"],
-      "Nearby/Context": ["XSTREETMAJ", "XSTREETMIN", "ANNEX"]
+        "About Your Property": ["BLDG_ADRES", "AIN", "TRACTNUM", "YEARBUILT", "ACRES"],
+        "Location & Neighborhood": ["JURIS", "CouncilDis", "RD_ZONE", "ZONING", "UDC_CODE", "GENPLAN"],
+        "Features": ["OAKTREE", "POOL_SPA"],
+        "Safety & Environment": ["FIREZONE", "DFIRM"],
+        "Services": ["TRASHDAY", "SWEEPDAY", "SMD", "WATERPURV", "LAMD"],
+        "Nearby/Context": ["XSTREETMAJ", "XSTREETMIN", "ANNEX"]
       },
     };
   },
-computed: {
-  displayFields() {
-    if (!this.selectedResult) return [];
 
-    return Object.entries(this.fieldMap).map(([fieldKey, label]) => {
-      let value = this.selectedResult.attributes[fieldKey];
+  computed: {
+    displayFields(): { fieldKey: string; label: string; value: any }[] {
+      if (!this.selectedResult) return [];
+      return Object.entries(this.fieldMap).map(([fieldKey, label]) => {
+        let value = this.selectedResult!.attributes[fieldKey];
+        if (value === undefined || value === null || (typeof value === "string" && value.trim() === "")) {
+          value = "N/A";
+        } else if (typeof value === "object") {
+          value = JSON.stringify(value);
+        }
+        return { fieldKey, label, value };
+      });
+    },
 
-      // Trim and check for empty to populate "N/A"
-      if (value === undefined || value === null || (typeof value === "string" && value.trim() === "")) {
-        value = "N/A";
-      } else if (typeof value === "object") {
-        value = JSON.stringify(value);
+    groupedFields(): Record<string, { fieldKey: string; label: string; value: any }[]> {
+      if (!this.selectedResult) return {};
+      const grouped: Record<string, { fieldKey: string; label: string; value: any }[]> = {};
+      for (const [groupName, keys] of Object.entries(this.categories)) {
+        grouped[groupName] = keys
+          .map((fieldKey) => {
+            const label = this.fieldMap[fieldKey];
+            let value = this.selectedResult!.attributes[fieldKey];
+            if (value === undefined || value === null || (typeof value === "string" && value.trim() === "")) {
+              value = "N/A";
+            }
+            return { fieldKey, label, value };
+          })
+          .filter((f) => f.label);
       }
-
-      return { fieldKey, label, value };
-    });
+      return grouped;
+    },
   },
-  groupedFields() {
-    if (!this.selectedResult) return {};
 
-    const grouped = {};
+watch: {
+  '$route.query': {
+    immediate: true,
+    async handler(this: any, newQuery: Record<string, string | undefined>) {
+      const queryText = newQuery.query;
+      const ain = newQuery.ain;
 
-    for (const [groupName, keys] of Object.entries(this.categories)) {
-      grouped[groupName] = keys
-        .map(fieldKey => {
-          const label = this.fieldMap[fieldKey];
-          let value = this.selectedResult.attributes[fieldKey];
+      if (queryText && queryText !== this.searchQuery) {
+        this.searchQuery = queryText;
+        await this.onSearch();
 
-          if (value === undefined || value === null || (typeof value === "string" && value.trim() === "")) {
-            value = "N/A";
+        // if the link also includes an AIN, auto-select that result
+        if (ain && Array.isArray(this.results)) {
+          const match = this.results.find(
+            (r: any) => r.attributes?.AIN?.toString() === ain.toString()
+          );
+          if (match) {
+            this.selectResult(match);
           }
-
-          return { fieldKey, label, value };
-        })
-        .filter(f => f.label); // only include known fields
-    }
-
-    return grouped;
-  }
+        }
+      }
+    },
+  },
 },
   methods: {
-    async onSearch() {
+    async onSearch(): Promise<void> {
       if (!this.searchQuery || this.searchQuery.trim().length < 1) return;
+
+      this.$router.replace({
+        query: { ...this.$route.query, query: this.searchQuery.trim() },
+      });
 
       this.isLoading = true;
       this.alert = false;
@@ -110,20 +141,18 @@ computed: {
       }
     },
 
-    onClear() {
-      this.searchQuery = '';
+    onClear(): void {
+      this.searchQuery = "";
       this.results = [];
       this.selectedResult = null;
       this.alert = false;
+      this.$router.replace({ query: {} });
     },
 
-    checkAutoSearch() {
-      // Clear previous selection when typing a new address
+    checkAutoSearch(): void {
       this.selectedResult = null;
-
       if (this.debounceTimer) clearTimeout(this.debounceTimer);
-
-      this.debounceTimer = setTimeout(() => {
+      this.debounceTimer = window.setTimeout(() => {
         const wordCount = this.searchQuery.trim().split(/\s+/).filter(Boolean).length;
         if (wordCount >= 2) {
           this.onSearch();
@@ -131,24 +160,28 @@ computed: {
       }, 300);
     },
 
-    // This information was populated from the old search look up
-    selectResult(result) {
+    selectResult(result: Feature): void {
       this.selectedResult = result;
       this.searchQuery = result.attributes.BLDG_ADRES;
       this.results = [];
-      if (result.geometry && result.geometry.x && result.geometry.y) {
-        const statePlaneCalV = '+proj=lcc +lat_1=34.03333333333333 +lat_2=35.46666666666667 +lat_0=33.5 +lon_0=-118 +x_0=2000000.0 +y_0=500000.0 +ellps=GRS80 +datum=NAD83 +units=us-ft +no_defs';
-        const wgs84 = '+proj=longlat +datum=WGS84 +no_defs';
-        proj4.defs('EPSG:2229', statePlaneCalV);
-        proj4.defs('EPSG:4326', wgs84);
-        const [lng, lat] = proj4('EPSG:2229', 'EPSG:4326', [result.geometry.x, result.geometry.y]);
+
+      this.$router.replace({
+        query: { ...this.$route.query, query: this.searchQuery, ain: result.attributes.AIN },
+      });
+
+      if (result.geometry?.x && result.geometry?.y) {
+        const statePlaneCalV =
+          "+proj=lcc +lat_1=34.03333333333333 +lat_2=35.46666666666667 +lat_0=33.5 +lon_0=-118 +x_0=2000000.0 +y_0=500000.0 +ellps=GRS80 +datum=NAD83 +units=us-ft +no_defs";
+        const wgs84 = "+proj=longlat +datum=WGS84 +no_defs";
+        proj4.defs("EPSG:2229", statePlaneCalV);
+        proj4.defs("EPSG:4326", wgs84);
+        const [lng, lat] = proj4("EPSG:2229", "EPSG:4326", [result.geometry.x, result.geometry.y]);
         this.center = { lat, lng };
         this.markerPosition = { lat, lng };
       }
-    }
-
-  }
-};
+    },
+  },
+});
 </script>
 
 
