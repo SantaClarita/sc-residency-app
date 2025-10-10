@@ -268,7 +268,7 @@ watch: {
           <div
             v-for="field in fields"
             :key="field.fieldKey"
-            class="result-card bg-white p-4 rounded-lg shadow-sm border border-gray-200"
+            class="result-card bg-white p-4 rounded-lg border border-gray-200"
           >
             <div class="text-neutral-700 font-semibold">{{ field.label }}</div>
             <div class="text-black">{{ field.value }}</div>
@@ -299,7 +299,6 @@ button:hover {
   max-height: 240px;
   overflow-y: auto;
   padding: 8px 0;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
 }
 
 .dropdown-item {
@@ -335,7 +334,6 @@ button:hover {
   border-radius: 12px;
   border: 2px solid #D7D7D7;
   background: #fff;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
   display: flex;
   flex-direction: column;
   gap: 8px;
