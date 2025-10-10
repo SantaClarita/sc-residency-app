@@ -220,7 +220,7 @@ watch: {
       <!-- clear button -->
       <button
         type="button"
-        class="flex items-center justify-center mt-2 px-5 pt-2 font-bold text-[var(--sc-blue)] tracking-wider text-center hover:text-[var(--sc-green)] rounded-[10px] border-transparent focus:border-transparent focus:ring-0 outline-none"
+        class="flex items-center justify-center mt-2 pt-2 font-bold text-[var(--sc-blue)] tracking-wider hover:text-[var(--sc-green)] rounded-[10px] border-transparent focus:border-transparent focus:ring-0 outline-none -ml-8"
         style="box-shadow: none;"
         @click="onClear"
       >
