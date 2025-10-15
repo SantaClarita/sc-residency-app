@@ -1,15 +1,15 @@
-import { createApp } from "vue";
-import App from "./App.vue";
-import VueGoogleMaps from '@fawmi/vue-google-maps'
-import router from "./router";  
+import { createApp } from 'vue';
+import App from './App.vue';
+import VueGoogleMaps from '@fawmi/vue-google-maps';
+import router from './router';
 
-const app = createApp(App)
+const app = createApp(App);
 
 app.use(VueGoogleMaps, {
   load: {
     key: 'AIzaSyDKVsRqiLLPd_TmbcPhdQFiuBdFpqmwcyY',
   },
-})
+});
 
 app.use(router);
-app.mount("#app");
+app.mount('#app');

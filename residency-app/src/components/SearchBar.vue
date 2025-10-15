@@ -1,6 +1,6 @@
 <script lang="ts">
-import { defineComponent } from "vue";
-import proj4 from "proj4";
+import { defineComponent } from 'vue';
+import proj4 from 'proj4';
 
 interface Feature {
   attributes: Record<string, any>;
@@ -8,12 +8,12 @@ interface Feature {
 }
 
 export default defineComponent({
-  name: "SearchBar",
+  name: 'SearchBar',
   data() {
     return {
       center: { lat: 40.689247, lng: -74.044502 },
       markerPosition: null as { lat: number; lng: number } | null,
-      searchQuery: "",
+      searchQuery: '',
       isLoading: false,
       alert: false,
       results: [] as Feature[],
@@ -22,38 +22,45 @@ export default defineComponent({
       shareCopied: false,
 
       fieldMap: {
-        BLDG_ADRES: "Street Address",
-        JURIS: "Jurisdiction",
-        AIN: "Parcel Number",
-        TRACTNUM: "Tract Number",
-        XSTREETMAJ: "Major Intersection",
-        XSTREETMIN: "Minor Intersection",
-        CouncilDis: "Council District",
-        OAKTREE: "Oak Trees on Property?",
-        SMD: "Streetlight Maint District",
-        WATERPURV: "Water Purveyor",
-        ANNEX: "Annexation Date",
-        TRASHDAY: "Trash Collection Day",
-        SWEEPDAY: "Street Sweeping",
-        LAMD: "LMD Zone",
-        FIREZONE: "Within Firezone?",
-        ZONING: "Zoning",
-        UDC_CODE: "Zoning (Pre-July 2013)",
-        GENPLAN: "General Plan Code",
-        YEARBUILT: "Year Built (per Assessor)",
-        DFIRM: "Floodzone",
-        POOL_SPA: "Pool or Spa",
+        BLDG_ADRES: 'Street Address',
+        JURIS: 'Jurisdiction',
+        AIN: 'Parcel Number',
+        TRACTNUM: 'Tract Number',
+        XSTREETMAJ: 'Major Intersection',
+        XSTREETMIN: 'Minor Intersection',
+        CouncilDis: 'Council District',
+        OAKTREE: 'Oak Trees on Property?',
+        SMD: 'Streetlight Maint District',
+        WATERPURV: 'Water Purveyor',
+        ANNEX: 'Annexation Date',
+        TRASHDAY: 'Trash Collection Day',
+        SWEEPDAY: 'Street Sweeping',
+        LAMD: 'LMD Zone',
+        FIREZONE: 'Within Firezone?',
+        ZONING: 'Zoning',
+        UDC_CODE: 'Zoning (Pre-July 2013)',
+        GENPLAN: 'General Plan Code',
+        YEARBUILT: 'Year Built (per Assessor)',
+        DFIRM: 'Floodzone',
+        POOL_SPA: 'Pool or Spa',
         RD_ZONE: "Sheriff's Reporting District",
-        ACRES: "Acreage Size (GIS)"
+        ACRES: 'Acreage Size (GIS)',
       },
 
       categories: {
-        "About Your Property": ["BLDG_ADRES", "AIN", "TRACTNUM", "YEARBUILT", "ACRES"],
-        "Location & Neighborhood": ["JURIS", "CouncilDis", "RD_ZONE", "ZONING", "UDC_CODE", "GENPLAN"],
-        "Features": ["OAKTREE", "POOL_SPA"],
-        "Safety & Environment": ["FIREZONE", "DFIRM"],
-        "Services": ["TRASHDAY", "SWEEPDAY", "SMD", "WATERPURV", "LAMD"],
-        "Nearby/Context": ["XSTREETMAJ", "XSTREETMIN", "ANNEX"]
+        'About Your Property': ['BLDG_ADRES', 'AIN', 'TRACTNUM', 'YEARBUILT', 'ACRES'],
+        'Location & Neighborhood': [
+          'JURIS',
+          'CouncilDis',
+          'RD_ZONE',
+          'ZONING',
+          'UDC_CODE',
+          'GENPLAN',
+        ],
+        Features: ['OAKTREE', 'POOL_SPA'],
+        'Safety & Environment': ['FIREZONE', 'DFIRM'],
+        Services: ['TRASHDAY', 'SWEEPDAY', 'SMD', 'WATERPURV', 'LAMD'],
+        'Nearby/Context': ['XSTREETMAJ', 'XSTREETMIN', 'ANNEX'],
       },
     };
   },
@@ -63,9 +70,9 @@ export default defineComponent({
       if (!this.selectedResult) return [];
       return Object.entries(this.fieldMap).map(([fieldKey, label]) => {
         let value = this.selectedResult!.attributes[fieldKey];
-        if (!value || (typeof value === "string" && value.trim() === "")) {
-          value = "N/A";
-        } else if (typeof value === "object") {
+        if (!value || (typeof value === 'string' && value.trim() === '')) {
+          value = 'N/A';
+        } else if (typeof value === 'object') {
           value = JSON.stringify(value);
         }
         return { fieldKey, label, value };
@@ -76,14 +83,16 @@ export default defineComponent({
       if (!this.selectedResult) return {};
       const grouped: Record<string, any[]> = {};
       for (const [groupName, keys] of Object.entries(this.categories)) {
-        grouped[groupName] = keys.map((fieldKey) => {
-          const label = this.fieldMap[fieldKey];
-          let value = this.selectedResult!.attributes[fieldKey];
-          if (!value || (typeof value === "string" && value.trim() === "")) {
-            value = "N/A";
-          }
-          return { fieldKey, label, value };
-        }).filter((f) => f.label);
+        grouped[groupName] = keys
+          .map((fieldKey) => {
+            const label = this.fieldMap[fieldKey];
+            let value = this.selectedResult!.attributes[fieldKey];
+            if (!value || (typeof value === 'string' && value.trim() === '')) {
+              value = 'N/A';
+            }
+            return { fieldKey, label, value };
+          })
+          .filter((f) => f.label);
       }
       return grouped;
     },
@@ -115,10 +124,10 @@ export default defineComponent({
       this.$router.replace({ query: { ...this.$route.query, query: this.searchQuery.trim() } });
       this.isLoading = true;
       this.alert = false;
-      const replacedString = this.searchQuery.replace(/#/g, "%23");
+      const replacedString = this.searchQuery.replace(/#/g, '%23');
       const query = `https://maps.santa-clarita.com/arcgis/rest/services/Property/MapServer/2/query?where=BLDG_ADRES+LIKE+%27%25${replacedString}%25%27&outFields=*&returnGeometry=true&f=pjson`;
       try {
-        const response = await fetch(query, { method: "POST" });
+        const response = await fetch(query, { method: 'POST' });
         const data = await response.json();
         this.results = Array.isArray(data.features) ? data.features : [];
       } catch (err) {
@@ -130,7 +139,7 @@ export default defineComponent({
     },
 
     onClear() {
-      this.searchQuery = "";
+      this.searchQuery = '';
       this.results = [];
       this.selectedResult = null;
       this.alert = false;
@@ -178,11 +187,11 @@ export default defineComponent({
       });
       if (result.geometry?.x && result.geometry?.y) {
         const statePlaneCalV =
-          "+proj=lcc +lat_1=34.03333333333333 +lat_2=35.46666666666667 +lat_0=33.5 +lon_0=-118 +x_0=2000000.0 +y_0=500000.0 +ellps=GRS80 +datum=NAD83 +units=us-ft +no_defs";
-        const wgs84 = "+proj=longlat +datum=WGS84 +no_defs";
-        proj4.defs("EPSG:2229", statePlaneCalV);
-        proj4.defs("EPSG:4326", wgs84);
-        const [lng, lat] = proj4("EPSG:2229", "EPSG:4326", [result.geometry.x, result.geometry.y]);
+          '+proj=lcc +lat_1=34.03333333333333 +lat_2=35.46666666666667 +lat_0=33.5 +lon_0=-118 +x_0=2000000.0 +y_0=500000.0 +ellps=GRS80 +datum=NAD83 +units=us-ft +no_defs';
+        const wgs84 = '+proj=longlat +datum=WGS84 +no_defs';
+        proj4.defs('EPSG:2229', statePlaneCalV);
+        proj4.defs('EPSG:4326', wgs84);
+        const [lng, lat] = proj4('EPSG:2229', 'EPSG:4326', [result.geometry.x, result.geometry.y]);
         this.center = { lat, lng };
         this.markerPosition = { lat, lng };
       }
@@ -198,8 +207,8 @@ export default defineComponent({
       <!-- Search bar -->
       <div class="flex rounded-md border-2 overflow-hidden border-[var(--sc-green)]">
         <input
-          type="text"
           v-model="searchQuery"
+          type="text"
           placeholder="Enter Your Address..."
           class="w-full outline-none bg-white text-gray-600 text-sm px-4 py-3"
           @keyup.enter="onSearch"
@@ -234,9 +243,9 @@ export default defineComponent({
           type="button"
           class="flex items-center justify-center mt-2 pt-2 font-bold tracking-wider hover:text-[var(--sc-green)] rounded-[10px] border-transparent focus:ring-0 outline-none shadow-none"
           :class="shareCopied ? 'text-[var(--sc-green)]' : 'text-[var(--sc-blue)]'"
-          @click="onShare"
           title="Copy shareable link"
           aria-label="Copy shareable link"
+          @click="onShare"
         >
           {{ shareCopied ? 'COPIED' : 'SHARE' }}
         </button>
