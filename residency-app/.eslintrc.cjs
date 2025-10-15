@@ -2,24 +2,26 @@ module.exports = {
   root: true,
   env: {
     browser: true,
+    node: true,
     es2021: true,
-    node: true
   },
-  parser: 'vue-eslint-parser',
+  parser: "vue-eslint-parser",
   parserOptions: {
-    parser: '@typescript-eslint/parser',
-    ecmaVersion: 'latest',
-    sourceType: 'module'
+    parser: "@typescript-eslint/parser",
+    ecmaVersion: 2021,
+    sourceType: "module",
+    ecmaFeatures: {
+      jsx: true,
+    },
   },
   extends: [
-    'eslint:recommended',
-    'plugin:vue/vue3-recommended',
-    '@vue/eslint-config-typescript',
-    '@vue/eslint-config-prettier' // disables ESLint rules that conflict with Prettier
+    "eslint:recommended",
+    "plugin:vue/vue3-recommended",
+    "plugin:@typescript-eslint/recommended",
+    "plugin:prettier/recommended"
   ],
   rules: {
-    // Formatting handled by Prettier
-    'vue/html-quotes': ['error', 'double'],
-    'vue/no-parsing-error': 'off'
-  }
-}
+    // Your custom rules here
+    "vue/multi-word-component-names": "off", // optional for Vue
+  },
+};

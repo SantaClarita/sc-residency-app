@@ -19,6 +19,7 @@ export default defineComponent({
       results: [] as Feature[],
       selectedResult: null as Feature | null,
       debounceTimer: null as number | null,
+      shareCopied: false,
 
       fieldMap: {
         BLDG_ADRES: "Street Address",
@@ -136,6 +137,29 @@ export default defineComponent({
       this.$router.replace({ query: {} });
     },
 
+    async onShare() {
+      try {
+        const url = window.location.href;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(url);
+        } else {
+          const temp = document.createElement('input');
+          temp.value = url;
+          document.body.appendChild(temp);
+          temp.select();
+          document.execCommand('copy');
+          document.body.removeChild(temp);
+        }
+        this.shareCopied = true;
+        window.setTimeout(() => {
+          this.shareCopied = false;
+        }, 2000);
+      } catch (e) {
+        console.error('Failed to copy link', e);
+        alert('Unable to copy link. You can copy the address bar URL.');
+      }
+    },
+
     checkAutoSearch() {
       this.selectedResult = null;
       if (this.debounceTimer) clearTimeout(this.debounceTimer);
@@ -170,7 +194,7 @@ export default defineComponent({
 <template>
   <div>
     <!-- Search Container -->
-    <div class="relative w-[712px] mt-4 mx-auto">
+    <div class="relative w-full max-w-[800px] mt-4 mx-auto px-4">
       <!-- Search bar -->
       <div class="flex rounded-md border-2 overflow-hidden border-[var(--sc-green)]">
         <input
@@ -196,24 +220,37 @@ export default defineComponent({
         </button>
       </div>
 
-      <!-- Clear button -->
-      <button
-        type="button"
-        class="flex items-center justify-center mt-2 pt-2 font-bold text-[var(--sc-blue)] tracking-wider hover:text-[var(--sc-green)] rounded-[10px] border-transparent focus:ring-0 outline-none -ml-7 shadow-none"
-        @click="onClear"
-      >
-        CLEAR
-      </button>
+      <!-- Actions -->
+      <div class="flex items-center gap-4 justify-between">
+        <button
+          type="button"
+          class="flex items-center justify-center mt-2 pt-2 font-bold tracking-wider hover:text-[var(--sc-green)] rounded-[10px] border-transparent focus:ring-0 outline-none shadow-none"
+          :class="'text-[var(--sc-blue)]'"
+          @click="onClear"
+        >
+          CLEAR
+        </button>
+        <button
+          type="button"
+          class="flex items-center justify-center mt-2 pt-2 font-bold tracking-wider hover:text-[var(--sc-green)] rounded-[10px] border-transparent focus:ring-0 outline-none shadow-none"
+          :class="shareCopied ? 'text-[var(--sc-green)]' : 'text-[var(--sc-blue)]'"
+          @click="onShare"
+          title="Copy shareable link"
+          aria-label="Copy shareable link"
+        >
+          {{ shareCopied ? 'COPIED' : 'SHARE' }}
+        </button>
+      </div>
 
       <!-- Dropdown -->
       <div
         v-if="results.length && !selectedResult"
-        class="absolute top-[70%] left-1/2 -translate-x-1/2 w-[712px] bg-white rounded-b-lg z-10 max-h-[240px] overflow-y-auto py-2"
+        class="absolute top-full left-0 right-0 w-full bg-white rounded-b-lg z-50 max-h-[240px] overflow-y-auto py-2 shadow-lg"
       >
         <div
           v-for="(result, idx) in results"
           :key="idx"
-          class="w-[95%] mx-auto mb-2 p-3 border border-[var(--sc-green)] bg-white flex flex-col gap-1 rounded-lg cursor-pointer transition-colors duration-200 hover:bg-[var(--sc-green)] hover:text-white font-[helvetica]"
+          class="w-[95%] mx-auto mb-2 p-3 border border-[var(--sc-green)] bg-white flex flex-col gap-1 rounded-lg cursor-pointer transition-colors duration-200 hover:bg-[var(--sc-green)] hover:text-white font-[helvetica] text-left"
           @click="selectResult(result)"
         >
           <div class="text-base">{{ result.attributes.BLDG_ADRES }}</div>
@@ -222,13 +259,13 @@ export default defineComponent({
     </div>
 
     <!-- Google Maps -->
-    <div v-if="selectedResult" class="flex justify-center mt-3">
+    <div v-if="selectedResult" class="flex justify-center mt-3 px-4">
       <GMapMap
         :center="center"
         :zoom="17"
         map-type-id="terrain"
         :options="{ zoomControl: true }"
-        class="w-1/2 w-[80vh] h-[40vh]"
+        class="w-full max-w-[768px] h-[40vh]"
       >
         <template v-if="markerPosition">
           <GMapMarker :position="markerPosition" />
@@ -237,7 +274,7 @@ export default defineComponent({
     </div>
 
     <!-- Grouped results -->
-    <div v-if="selectedResult" class="max-w-[768px] mx-auto mt-6">
+    <div v-if="selectedResult" class="max-w-[768px] mx-auto mt-6 px-4 text-left">
       <div v-for="(fields, groupName) in groupedFields" :key="groupName" class="mb-8">
         <h2 class="text-xl font-bold text-[var(--sc-green)] mb-3 pb-1">{{ groupName }}</h2>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
