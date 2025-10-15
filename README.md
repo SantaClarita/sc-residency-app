@@ -2,18 +2,18 @@
 
 Updated Residency App for the City of Santa Clarita
 
-# figma file link
+# Figma File Link
 
 https://www.figma.com/design/mPTLsS9cbQXgXYenJw2sog/Resident-Address-App-Design?node-id=9-347&t=pMNnREVJYylZtoc8-1
 
-password:
-scresidency
+password: scresidency
 
-# running on the dev environment
+# Running on the Development Environment
 
-there's an error with cors, so it won't let you just run it on whatever browser you have.
+To run the application, make sure you are in residency-app.
+``` cd residency-app ```
 
-in order to run the dev environment, paste this code into powershell:
-& "C:\Program Files\Google\Chrome\Application\chrome.exe" --disable-web-security --user-data-dir="C:\chrome-dev"
+Then, run:
+``` npm run dev ```
 
-this opens up chrome without the cors error. you need to then paste the dev url into chrome.
+The application will boot up on http://localhost:8080/. 
