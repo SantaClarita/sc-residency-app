@@ -2,6 +2,7 @@
 import { defineComponent } from 'vue';
 import proj4 from 'proj4';
 
+
 interface Feature {
   attributes: Record<string, any>;
   geometry?: { x: number; y: number };
@@ -20,7 +21,8 @@ export default defineComponent({
       selectedResult: null as Feature | null,
       debounceTimer: null as number | null,
       shareCopied: false,
-
+      advancedMarker: null as any,
+      mapId: "DEMO_MAP_ID",
       fieldMap: {
         BLDG_ADRES: 'Street Address',
         JURIS: 'Jurisdiction',
@@ -63,6 +65,14 @@ export default defineComponent({
         'Nearby/Context': ['XSTREETMAJ', 'XSTREETMIN', 'ANNEX'],
       },
     };
+  },
+
+  beforeUnmount() {
+    const marker: any = (this as any).advancedMarker;
+    if (marker) {
+      if (marker.setMap) marker.setMap(null);
+      else marker.map = null;
+    }
   },
 
   computed: {
@@ -114,10 +124,58 @@ export default defineComponent({
         }
       },
     },
+    markerPosition() {
+      (this as any).updateAdvancedMarker?.();
+    },
+    async selectedResult() {
+      if (!this.selectedResult) return;
+      (this as any).updateAdvancedMarker?.();
+    },
   },
 
 
   methods: {
+    onMapReady() {
+
+      (this as any).updateAdvancedMarker?.();
+    },
+    async updateAdvancedMarker() {
+      const g: any = (window as any).google;
+      const mapRef: any = this.$refs.mapRef as any;
+      const map = mapRef && mapRef.$mapObject;
+      if (!g || !map) return;
+
+      if (this.markerPosition) {
+        if (this.advancedMarker) {
+          this.advancedMarker.position = this.markerPosition;
+          if (!this.advancedMarker.map && this.advancedMarker.setMap) {
+            this.advancedMarker.setMap(map);
+          } else if (!this.advancedMarker.map) {
+            this.advancedMarker.map = map;
+          }
+          return;
+        }
+
+        if (!g.maps?.marker?.AdvancedMarkerElement && g.maps?.importLibrary) {
+          await g.maps.importLibrary('marker');
+        }
+        if (!g.maps?.marker?.AdvancedMarkerElement) {
+          console.warn('AdvancedMarkerElement not available. Ensure vector Map ID and marker library are configured.');
+          return;
+        }
+        this.advancedMarker = new g.maps.marker.AdvancedMarkerElement({
+          map,
+          position: this.markerPosition,
+        });
+      } else if (this.advancedMarker) {
+        if (this.advancedMarker.setMap) {
+          this.advancedMarker.setMap(null);
+        } else {
+          this.advancedMarker.map = null;
+        }
+        this.advancedMarker = null;
+      }
+    },
     async onSearch() {
       if (!this.searchQuery?.trim()) return;
       this.$router.replace({ query: { ...this.$route.query, query: this.searchQuery.trim() } });
@@ -144,7 +202,6 @@ export default defineComponent({
       this.alert = false;
       this.$router.replace({ query: {} });
 
-      // focus back on the input after clear
       this.$nextTick(() => {
         const el = this.$refs.searchInput as HTMLInputElement | undefined;
         if (el) {
@@ -203,6 +260,7 @@ export default defineComponent({
         const [lng, lat] = proj4('EPSG:2229', 'EPSG:4326', [result.geometry.x, result.geometry.y]);
         this.center = { lat, lng };
         this.markerPosition = { lat, lng };
+        (this as any).updateAdvancedMarker?.();
       }
     },
   },
@@ -285,11 +343,8 @@ export default defineComponent({
 
     <!-- Google Maps -->
     <div v-if="selectedResult" class="flex justify-center mt-3 px-4">
-      <GMapMap :center="center" :zoom="17" map-type-id="terrain" :options="{ zoomControl: true }"
+      <GMapMap ref="mapRef" @tilesloaded="onMapReady" :center="center" :zoom="18" map-type-id="roadmap" :options="{ zoomControl: true, mapId }"
         class="w-full max-w-[768px] h-[40vh]">
-        <template v-if="markerPosition">
-          <GMapMarker :position="markerPosition" />
-        </template>
       </GMapMap>
     </div>
 

@@ -8,6 +8,8 @@ const app = createApp(App);
 app.use(VueGoogleMaps, {
   load: {
     key: 'AIzaSyDKVsRqiLLPd_TmbcPhdQFiuBdFpqmwcyY',
+    libraries: 'marker',
+    v: 'weekly',
   },
 });
 
