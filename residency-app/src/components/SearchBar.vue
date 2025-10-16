@@ -45,7 +45,7 @@ export default defineComponent({
         POOL_SPA: 'Pool or Spa',
         RD_ZONE: "Sheriff's Reporting District",
         ACRES: 'Acreage Size (GIS)',
-      },
+      } as Record<string, string>,
 
       categories: {
         'About Your Property': ['BLDG_ADRES', 'AIN', 'TRACTNUM', 'YEARBUILT', 'ACRES'],
