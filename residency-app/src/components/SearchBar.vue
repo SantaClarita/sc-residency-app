@@ -310,6 +310,7 @@ export default defineComponent({
         <button type="button" :disabled="!selectedResult" @click="onShare" class="inline-flex items-center gap-2 mt-2 px-3 py-2 rounded-[10px] font-bold tracking-wider transition
           focus:outline-none focus:ring-2 focus:ring-emerald-500/30
           disabled:opacity-50 disabled:cursor-not-allowed
+          dark:bg-white
           hover:text-[var(--sc-green)]
           dark:hover:text-emerald-400" :class="shareCopied ? 'text-[var(--sc-green)]' : 'text-[var(--sc-blue)]'"
           title="Copy shareable link" aria-label="Copy shareable link">
