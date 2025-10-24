@@ -98,17 +98,70 @@ export default defineComponent({
     groupedFields() {
       if (!this.selectedResult) return {};
       const grouped: Record<string, any[]> = {};
+      const attrs = this.selectedResult!.attributes || {};
       for (const [groupName, keys] of Object.entries(this.categories)) {
-        grouped[groupName] = keys
-          .map((fieldKey) => {
-            const label = this.fieldMap[fieldKey];
-            let value = this.selectedResult!.attributes[fieldKey];
-            if (!value || (typeof value === 'string' && value.trim() === '')) {
+        const items: any[] = [];
+        const usedKeys = new Set<string>();
+        let addedDistrict = false;
+        let addedContact = false;
+
+        for (const fieldKey of keys) {
+          if (usedKeys.has(fieldKey)) continue;
+
+          // combine sheriff zone and sheriff name 
+          if ((fieldKey === 'RD_ZONE' || fieldKey === 'RD_DEP') && !addedDistrict) {
+            const zoneRaw = attrs['RD_ZONE'];
+            const depRaw = attrs['RD_DEP'];
+            const zone = typeof zoneRaw === 'string' ? zoneRaw.trim() : zoneRaw;
+            const dep = typeof depRaw === 'string' ? depRaw.trim() : depRaw;
+
+            let value: any;
+            if ((!zone && !dep) || (zone === '' && dep === '')) {
               value = 'N/A';
+            } else if (zone && dep) {
+              value = `${zone} - ${dep}`;
+            } else {
+              value = zone || dep || 'N/A';
             }
-            return { fieldKey, label, value };
-          })
-          .filter((f) => f.label);
+            items.push({ fieldKey: 'RD_ZONE_RD_DEP', label: "Sheriff's Reporting District", value });
+            usedKeys.add('RD_ZONE');
+            usedKeys.add('RD_DEP');
+            addedDistrict = true;
+            continue;
+          }
+
+          // combine sheriff phone and sheriff number 
+          if ((fieldKey === 'RD_PHONE' || fieldKey === 'RD_EMAIL') && !addedContact) {
+            const phoneRaw = attrs['RD_PHONE'];
+            const emailRaw = attrs['RD_EMAIL'];
+            const phone = typeof phoneRaw === 'string' ? phoneRaw.trim() : phoneRaw;
+            const email = typeof emailRaw === 'string' ? emailRaw.trim() : emailRaw;
+
+            let value: any;
+            if ((!phone && !email) || (phone === '' && email === '')) {
+              value = 'N/A';
+            } else if (phone && email) {
+              value = `${phone} | ${email}`;
+            } else {
+              value = phone || email || 'N/A';
+            }
+            items.push({ fieldKey: 'RD_CONTACT', label: 'Sheriff Contact Information', value });
+            usedKeys.add('RD_PHONE');
+            usedKeys.add('RD_EMAIL');
+            addedContact = true;
+            continue;
+          }
+
+          const label = this.fieldMap[fieldKey];
+          if (!label) continue;
+          let value = attrs[fieldKey];
+          if (!value || (typeof value === 'string' && value.trim() === '')) {
+            value = 'N/A';
+          }
+          items.push({ fieldKey, label, value });
+        }
+
+        grouped[groupName] = items;
       }
       return grouped;
     },
@@ -364,9 +417,9 @@ export default defineComponent({
     <div v-if="selectedResult" class="max-w-[768px] mx-auto mt-6 px-4 text-left">
       <div v-for="(fields, groupName) in groupedFields" :key="groupName" class="mb-8">
         <h3 class="text-xl font-bold text-[var(--sc-green)] mb-3 pb-1">{{ groupName }}</h3>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
           <div v-for="field in fields" :key="field.fieldKey"
-            class="bg-white p-4 rounded-lg border-2 border-gray-300 flex flex-col gap-2">
+            class="bg-white p-3 rounded-lg border-2 border-gray-300 flex flex-col gap-1">
             <div class="text-neutral-700 font-semibold">{{ field.label }}</div>
             <div class="text-black">{{ field.value }}</div>
           </div>
