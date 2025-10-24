@@ -337,22 +337,20 @@ export default defineComponent({
     <div class="relative w-full max-w-[800px] mt-4 mx-auto px-4">
       <!-- Search bar -->
       <div class="flex rounded-md border-2 overflow-hidden
-         border-[var(--sc-green)]
-         dark:border-emerald-400/80">
+         border-[var(--sc-green)]">
         <!-- relative wrapper for the clear button -->
         <div class="relative flex-1">
           <input v-model="searchQuery" type="text" placeholder="Enter Your Address..." class="w-full outline-none text-sm px-4 pr-12 py-3
              bg-white text-gray-700 placeholder-gray-400
-             dark:bg-gray-900 dark:text-gray-100 dark:placeholder-gray-500
              focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/30" @keyup.enter="onSearch"
             @input="checkAutoSearch" @keydown.esc="onClear" ref="searchInput" />
 
           <!-- Clear button -->
           <button v-if="searchQuery" @click="onClear" type="button" class="absolute right-2 top-1/2 -translate-y-1/2 grid place-items-center
              w-9 h-9 rounded-md
-             hover:bg-gray-100 dark:hover:bg-gray-700" aria-label="Clear search" title="Clear">
+             hover:bg-gray-100" aria-label="Clear search" title="Clear">
             <span class="text-xl leading-none
-                   text-gray-500 dark:text-gray-300">&times;</span>
+                   text-gray-500">&times;</span>
           </button>
         </div>
 
@@ -374,9 +372,7 @@ export default defineComponent({
         <button type="button" :disabled="!selectedResult" @click="onShare" class="inline-flex items-center gap-2 mt-2 px-3 py-2 rounded-[10px] font-bold tracking-wider transition
           focus:outline-none focus:ring-2 focus:ring-emerald-500/30
           disabled:opacity-50 disabled:cursor-not-allowed
-          dark:bg-white
-          hover:text-[var(--sc-green)]
-          dark:hover:text-emerald-400" :class="shareCopied ? 'text-[var(--sc-green)]' : 'text-[var(--sc-blue)]'"
+          hover:text-[var(--sc-green)]" :class="shareCopied ? 'text-[var(--sc-green)]' : 'text-[var(--sc-blue)]'"
           title="Copy shareable link" aria-label="Copy shareable link">
           <!-- share icon -->
           <svg width="20" height="20" viewBox="0 0 15 15" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -392,14 +388,11 @@ export default defineComponent({
       <!-- Dropdown -->
       <div v-if="results.length && !selectedResult" class="absolute top-full left-0 right-0 w-full z-50 max-h-[240px] overflow-y-auto py-2 shadow-lg
          rounded-b-lg
-         bg-white text-gray-800
-         dark:bg-gray-900 dark:text-gray-100 dark:border-emerald-400/60">
+         bg-white text-gray-800">
         <div v-for="(result, idx) in results" :key="idx" class="w-[95%] mx-auto mb-2 p-3 rounded-lg cursor-pointer transition-colors duration-200
            font-[helvetica] text-left
            border border-[var(--sc-green)]
-           bg-white hover:bg-[var(--sc-green)] hover:text-white
-           dark:bg-gray-800 dark:border-emerald-400/40
-           dark:hover:bg-emerald-500 dark:hover:text-gray-900" @click="selectResult(result)">
+           bg-white hover:bg-[var(--sc-green)] hover:text-white" @click="selectResult(result)">
           <div class="text-base">{{ result.attributes.BLDG_ADRES }}</div>
         </div>
       </div>
