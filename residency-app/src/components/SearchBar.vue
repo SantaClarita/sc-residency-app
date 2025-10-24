@@ -59,9 +59,9 @@ export default defineComponent({
           'UDC_CODE',
           'GENPLAN',
         ],
+        Services: ['TRASHDAY', 'SWEEPDAY', 'SMD', 'WATERPURV', 'LAMD'],
         Features: ['OAKTREE', 'POOL_SPA'],
         'Safety & Environment': ['FIREZONE', 'DFIRM'],
-        Services: ['TRASHDAY', 'SWEEPDAY', 'SMD', 'WATERPURV', 'LAMD'],
         'Nearby/Context': ['XSTREETMAJ', 'XSTREETMIN', 'ANNEX'],
       },
     };
