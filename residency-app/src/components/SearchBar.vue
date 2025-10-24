@@ -239,8 +239,13 @@ export default defineComponent({
       this.selectedResult = null;
       if (this.debounceTimer) clearTimeout(this.debounceTimer);
       this.debounceTimer = window.setTimeout(() => {
-        const wordCount = this.searchQuery.trim().split(/\s+/).filter(Boolean).length;
-        if (wordCount >= 2) this.onSearch();
+        const length = this.searchQuery.trim().length;
+        if (length >= 2) {
+          this.onSearch();
+        } else {
+          this.results = [];
+          this.alert = false;
+        }
       }, 500);
     },
 
