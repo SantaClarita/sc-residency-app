@@ -23,18 +23,15 @@ export default {
       style="object-position: center 80%"
     />
     <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
-      <div
-        class="mx-auto w-full max-w-[685px] text-center text-white text-4xl font-bold font-['Helvetica_LT_Pro'] px-4 sm:px-0"
-      >
-        RESIDENCY LOOK-UP
+      <div      >
+        <h1 class="mx-auto w-full max-w-[685px] text-center text-white text-4xl font-bold font-['Helvetica_LT_Pro'] px-4 sm:px-0" >RESIDENCY LOOK-UP</h1>
       </div>
     </div>
   </header>
 
   <div
-    class="italic text-[25px] mt-5 px-4 sm:px-0"
     style="font-family: 'helvetica lt pro', Arial, sans-serif"
   >
-    Find details about your residency and zone.
+    <h2 class="italic text-[25px] mt-5 px-4 sm:px-0"> Find details about your residency and zone. </h2>
   </div>
 </template>

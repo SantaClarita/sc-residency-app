@@ -46,6 +46,9 @@ export default defineComponent({
         DFIRM: 'Floodzone',
         POOL_SPA: 'Pool or Spa',
         RD_ZONE: "Sheriff's Reporting District",
+        RD_DEP: "Sheriff Name",
+        RD_PHONE: "Sheriff Phone Number",
+        RD_EMAIL: "Sheriff Email",
         ACRES: 'Acreage Size (GIS)',
       } as Record<string, string>,
 
@@ -55,6 +58,9 @@ export default defineComponent({
           'JURIS',
           'CouncilDis',
           'RD_ZONE',
+          'RD_DEP',
+          'RD_PHONE',
+          'RD_EMAIL',
           'ZONING',
           'UDC_CODE',
           'GENPLAN',
@@ -357,7 +363,7 @@ export default defineComponent({
     <!-- Grouped results -->
     <div v-if="selectedResult" class="max-w-[768px] mx-auto mt-6 px-4 text-left">
       <div v-for="(fields, groupName) in groupedFields" :key="groupName" class="mb-8">
-        <h2 class="text-xl font-bold text-[var(--sc-green)] mb-3 pb-1">{{ groupName }}</h2>
+        <h3 class="text-xl font-bold text-[var(--sc-green)] mb-3 pb-1">{{ groupName }}</h3>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div v-for="field in fields" :key="field.fieldKey"
             class="bg-white p-4 rounded-lg border-2 border-gray-300 flex flex-col gap-2">
