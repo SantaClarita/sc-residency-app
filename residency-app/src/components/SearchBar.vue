@@ -392,15 +392,17 @@ export default defineComponent({
 
       <!-- Dropdown -->
       <div v-if="results.length && !selectedResult" class="absolute top-full left-0 right-0 w-full z-50 max-h-[240px] overflow-y-auto py-2 shadow-lg
-         rounded-b-lg
-         bg-white text-gray-800">
-        <div v-for="(result, idx) in results" :key="idx" class="w-[95%] mx-auto mb-2 p-3 rounded-lg cursor-pointer transition-colors duration-200
-           font-[helvetica] text-left
-           border border-[var(--sc-green)]
-           bg-white hover:bg-[var(--sc-green)] hover:text-white" @click="selectResult(result)">
+         rounded-b-lg bg-white text-gray-800" aria-label="Search results">
+        <button v-for="(result, idx) in results" :key="idx" type="button" class="w-[95%] mx-auto mb-2 p-3 rounded-lg transition-colors duration-200
+           font-[helvetica] text-left border border-[var(--sc-green)]
+           bg-white hover:bg-[var(--sc-green)] hover:text-white
+           focus:outline-none focus:ring-2 focus:ring-emerald-500/30
+           focus:bg-[var(--sc-green)] focus:text-white" @click="selectResult(result)"
+          :aria-label="`Select ${result.attributes.BLDG_ADRES}`">
           <div class="text-base">{{ result.attributes.BLDG_ADRES }}</div>
-        </div>
+        </button>
       </div>
+
     </div>
 
     <!-- Google Maps -->
