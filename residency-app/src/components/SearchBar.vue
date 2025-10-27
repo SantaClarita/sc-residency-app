@@ -23,6 +23,7 @@ export default defineComponent({
       shareCopied: false,
       advancedMarker: null as any,
       mapId: "DEMO_MAP_ID",
+      disclaimerText: 'Every reasonable effort has been made to ensure the accuracy of the presented information. However, the City of Santa Clarita assumes no liability for any errors or omissions.',
       fieldMap: {
         BLDG_ADRES: 'Street Address',
         JURIS: 'Jurisdiction',
@@ -366,6 +367,11 @@ export default defineComponent({
         </button>
       </div>
 
+      <p class="mt-2 text-xs leading-relaxed text-gray-600 italic text-left" role="note" aria-label="Disclaimer">
+        <strong class="not-italic text-gray-700">Disclaimer:</strong>
+        Every reasonable effort has been made to ensure the accuracy of the presented information. However, the City of
+        Santa Clarita assumes no liability for any errors or omissions.
+      </p>
 
       <!-- Actions -->
       <div v-if="selectedResult" class="flex items-center justify-end gap-4">
@@ -384,7 +390,6 @@ export default defineComponent({
         </button>
       </div>
 
-
       <!-- Dropdown -->
       <div v-if="results.length && !selectedResult" class="absolute top-full left-0 right-0 w-full z-50 max-h-[240px] overflow-y-auto py-2 shadow-lg
          rounded-b-lg
@@ -396,13 +401,12 @@ export default defineComponent({
           <div class="text-base">{{ result.attributes.BLDG_ADRES }}</div>
         </div>
       </div>
-
     </div>
 
     <!-- Google Maps -->
     <div v-if="selectedResult" class="flex justify-center mt-3 px-4">
-      <GMapMap ref="mapRef" @tilesloaded="onMapReady" :center="center" :zoom="18" map-type-id="roadmap" :options="{ zoomControl: true, mapId }"
-        class="w-full max-w-[768px] h-[40vh]">
+      <GMapMap ref="mapRef" @tilesloaded="onMapReady" :center="center" :zoom="18" map-type-id="roadmap"
+        :options="{ zoomControl: true, mapId }" class="w-full max-w-[768px] h-[40vh]">
       </GMapMap>
     </div>
 
