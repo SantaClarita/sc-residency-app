@@ -11,6 +11,7 @@ const routes: RouteRecordRaw[] = [
     path: '/',
     redirect: '/search',
   },
+  { path: '/:pathMatch(.*)*', redirect: '/search' }
 ];
 
 const router = createRouter({
