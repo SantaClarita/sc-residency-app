@@ -14,6 +14,7 @@ export default defineComponent({
       center: { lat: 40.689247, lng: -74.044502 },
       markerPosition: null as { lat: number; lng: number } | null,
       searchQuery: '',
+      maxResults: 20,
       isLoading: false,
       alert: false,
       results: [] as Feature[],
@@ -228,7 +229,17 @@ export default defineComponent({
 
       // minimal encoding to preserve '#'
       const replacedString = this.searchQuery.replace(/#/g, '%23');
-      const query = `https://maps.santa-clarita.com/arcgis/rest/services/Property/MapServer/2/query?where=BLDG_ADRES+LIKE+%27%25${replacedString}%25%27&outFields=*&returnGeometry=true&f=pjson`;
+
+      const query =
+        `https://maps.santa-clarita.com/arcgis/rest/services/Property/MapServer/2/query` +
+        `?where=BLDG_ADRES+LIKE+%27%25${replacedString}%25%27` +
+        `&outFields=*` +
+        `&returnGeometry=true` +
+        `&orderByFields=BLDG_ADRES` +
+        `&resultRecordCount=${this.maxResults}` +
+        `&f=pjson`;
+
+
       try {
         const response = await fetch(query, { method: 'POST' });
         const data = await response.json();
