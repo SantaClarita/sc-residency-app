@@ -445,7 +445,7 @@ export default defineComponent({
     <!-- Google Maps -->
     <div v-if="selectedResult" class="flex justify-center mt-3 px-4">
       <GoogleMap api-key="AIzaSyDKVsRqiLLPd_TmbcPhdQFiuBdFpqmwcyY" :mapId="mapId" class="w-full max-w-[768px] h-[40vh]"
-        mapTypeId="satellite" :center="center" :zoom="17">
+        mapTypeId="hybrid" :center="center" :zoom="17">
         <AdvancedMarker :options="{ position: markerPosition ?? center }" />
       </GoogleMap>
     </div>
