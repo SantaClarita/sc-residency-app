@@ -20,6 +20,7 @@ export default defineComponent({
       results: [] as Feature[],
       selectedResult: null as Feature | null,
       debounceTimer: null as number | null,
+      optionRefs: [] as (HTMLElement | null)[],
       shareCopied: false,
       advancedMarker: null as any,
       mapId: 'DEMO_MAP_ID',
@@ -337,7 +338,55 @@ export default defineComponent({
       }
     },
 
+    focusOption(idx: number) {
+      const el = this.optionRefs[idx] as HTMLElement | undefined;
+      el?.focus();
+    },
+
+    onOptionKeydown(e: KeyboardEvent, idx: number, item: Feature) {
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        this.moveHighlight(1);
+        this.$nextTick(() => this.focusOption(this.highlightedIdx));
+        return;
+      }
+      if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        this.moveHighlight(-1);
+        this.$nextTick(() => this.focusOption(this.highlightedIdx));
+        return;
+      }
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        this.selectResult(item);
+        // move focus back to input for continuity
+        this.$nextTick(() => (this.$refs.searchInput as HTMLInputElement)?.focus());
+        return;
+      }
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        this.results = [];
+        this.highlightedIdx = -1;
+        this.$nextTick(() => (this.$refs.searchInput as HTMLInputElement)?.focus());
+        return;
+      }
+      if (e.key === 'Tab' && (e as any).shiftKey) {
+        // shift+tab from first option goes back to input
+        if (idx === 0) {
+          e.preventDefault();
+          this.$nextTick(() => (this.$refs.searchInput as HTMLInputElement)?.focus());
+        }
+      }
+    },
+
+
     onInputKeydown(e: KeyboardEvent) {
+      if (e.key === 'Tab' && this.hasResults) {
+        e.preventDefault();
+        if (this.highlightedIdx < 0) this.highlightedIdx = 0;
+        this.$nextTick(() => this.focusOption(this.highlightedIdx));
+        return;
+      }
       if (e.key === 'Enter') {
         // If an option is highlighted, select it; otherwise just commit text to URL
         if (this.hasResults && this.highlightedIdx >= 0 && this.highlightedIdx < this.results.length) {
@@ -457,9 +506,11 @@ export default defineComponent({
          scroll-py-2 overscroll-contain" role="listbox" aria-label="Search results">
         <button v-for="(result, idx) in results" :key="idx" type="button" :id="`opt-${idx}`" role="option"
           :aria-selected="highlightedIdx === idx ? 'true' : 'false'" class="block w-full mx-auto rounded-md text-left text-base font-sans
-           py-2 pr-10 pl-3 outline-none transition-colors duration-150"
+         py-2 pr-10 pl-3 outline-none transition-colors duration-150"
           :class="highlightedIdx === idx ? 'bg-[var(--sc-green)] text-white' : 'bg-white text-gray-900 hover:bg-gray-50'"
-          @mouseenter="highlightedIdx = idx" @mousedown.prevent="selectResult(result)"
+          @mouseenter="highlightedIdx = idx" @focus="highlightedIdx = idx"
+          @keydown="onOptionKeydown($event, idx, result)" @mousedown.prevent="selectResult(result)"
+          :ref="el => optionRefs[idx] = el as unknown as HTMLElement"
           :aria-label="`Select ${result.attributes.BLDG_ADRES}`">
           <div class="truncate">{{ result.attributes.BLDG_ADRES }}</div>
         </button>
