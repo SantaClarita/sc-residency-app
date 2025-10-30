@@ -2,7 +2,6 @@
 import { defineComponent } from 'vue';
 import proj4 from 'proj4';
 
-
 interface Feature {
   attributes: Record<string, any>;
   geometry?: { x: number; y: number };
@@ -22,8 +21,9 @@ export default defineComponent({
       debounceTimer: null as number | null,
       shareCopied: false,
       advancedMarker: null as any,
-      mapId: "DEMO_MAP_ID",
-      disclaimerText: 'Every reasonable effort has been made to ensure the accuracy of the presented information. However, the City of Santa Clarita assumes no liability for any errors or omissions.',
+      mapId: 'DEMO_MAP_ID',
+      disclaimerText:
+        'Every reasonable effort has been made to ensure the accuracy of the presented information. However, the City of Santa Clarita assumes no liability for any errors or omissions.',
       fieldMap: {
         BLDG_ADRES: 'Street Address',
         JURIS: 'Jurisdiction',
@@ -47,9 +47,9 @@ export default defineComponent({
         DFIRM: 'Floodzone',
         POOL_SPA: 'Pool or Spa',
         RD_ZONE: "Sheriff's Reporting District",
-        RD_DEP: "Sheriff Name",
-        RD_PHONE: "Sheriff Phone Number",
-        RD_EMAIL: "Sheriff Email",
+        RD_DEP: 'Sheriff Name',
+        RD_PHONE: 'Sheriff Phone Number',
+        RD_EMAIL: 'Sheriff Email',
         ACRES: 'Acreage Size (GIS)',
       } as Record<string, string>,
 
@@ -71,6 +71,9 @@ export default defineComponent({
         'Safety & Environment': ['FIREZONE', 'DFIRM'],
         'Nearby/Context': ['XSTREETMAJ', 'XSTREETMIN', 'ANNEX'],
       },
+
+      // NEW: keyboard highlight index
+      highlightedIdx: -1,
     };
   },
 
@@ -83,6 +86,10 @@ export default defineComponent({
   },
 
   computed: {
+    hasResults(): boolean {
+      return this.results.length > 0 && !this.selectedResult;
+    },
+
     displayFields() {
       if (!this.selectedResult) return [];
       return Object.entries(this.fieldMap).map(([fieldKey, label]) => {
@@ -109,21 +116,11 @@ export default defineComponent({
         for (const fieldKey of keys) {
           if (usedKeys.has(fieldKey)) continue;
 
-          // combine sheriff zone and sheriff name 
+          // combine sheriff zone and name
           if ((fieldKey === 'RD_ZONE' || fieldKey === 'RD_DEP') && !addedDistrict) {
-            const zoneRaw = attrs['RD_ZONE'];
-            const depRaw = attrs['RD_DEP'];
-            const zone = typeof zoneRaw === 'string' ? zoneRaw.trim() : zoneRaw;
-            const dep = typeof depRaw === 'string' ? depRaw.trim() : depRaw;
-
-            let value: any;
-            if ((!zone && !dep) || (zone === '' && dep === '')) {
-              value = 'N/A';
-            } else if (zone && dep) {
-              value = `${zone} - ${dep}`;
-            } else {
-              value = zone || dep || 'N/A';
-            }
+            const zone = (attrs['RD_ZONE'] ?? '').toString().trim();
+            const dep = (attrs['RD_DEP'] ?? '').toString().trim();
+            const value = !zone && !dep ? 'N/A' : zone && dep ? `${zone} - ${dep}` : zone || dep;
             items.push({ fieldKey: 'RD_ZONE_RD_DEP', label: "Sheriff's Reporting District", value });
             usedKeys.add('RD_ZONE');
             usedKeys.add('RD_DEP');
@@ -131,21 +128,11 @@ export default defineComponent({
             continue;
           }
 
-          // combine sheriff phone and sheriff number 
+          // combine sheriff phone and email
           if ((fieldKey === 'RD_PHONE' || fieldKey === 'RD_EMAIL') && !addedContact) {
-            const phoneRaw = attrs['RD_PHONE'];
-            const emailRaw = attrs['RD_EMAIL'];
-            const phone = typeof phoneRaw === 'string' ? phoneRaw.trim() : phoneRaw;
-            const email = typeof emailRaw === 'string' ? emailRaw.trim() : emailRaw;
-
-            let value: any;
-            if ((!phone && !email) || (phone === '' && email === '')) {
-              value = 'N/A';
-            } else if (phone && email) {
-              value = `${phone} | ${email}`;
-            } else {
-              value = phone || email || 'N/A';
-            }
+            const phone = (attrs['RD_PHONE'] ?? '').toString().trim();
+            const email = (attrs['RD_EMAIL'] ?? '').toString().trim();
+            const value = !phone && !email ? 'N/A' : phone && email ? `${phone} | ${email}` : phone || email;
             items.push({ fieldKey: 'RD_CONTACT', label: 'Sheriff Contact Information', value });
             usedKeys.add('RD_PHONE');
             usedKeys.add('RD_EMAIL');
@@ -156,9 +143,7 @@ export default defineComponent({
           const label = this.fieldMap[fieldKey];
           if (!label) continue;
           let value = attrs[fieldKey];
-          if (!value || (typeof value === 'string' && value.trim() === '')) {
-            value = 'N/A';
-          }
+          if (!value || (typeof value === 'string' && value.trim() === '')) value = 'N/A';
           items.push({ fieldKey, label, value });
         }
 
@@ -193,10 +178,8 @@ export default defineComponent({
     },
   },
 
-
   methods: {
     onMapReady() {
-
       (this as any).updateAdvancedMarker?.();
     },
     async updateAdvancedMarker() {
@@ -228,28 +211,34 @@ export default defineComponent({
           position: this.markerPosition,
         });
       } else if (this.advancedMarker) {
-        if (this.advancedMarker.setMap) {
-          this.advancedMarker.setMap(null);
-        } else {
-          this.advancedMarker.map = null;
-        }
+        if (this.advancedMarker.setMap) this.advancedMarker.setMap(null);
+        else this.advancedMarker.map = null;
         this.advancedMarker = null;
       }
     },
+
     async onSearch() {
       if (!this.searchQuery?.trim()) return;
+      // keep URL in sync (like your select example)
       this.$router.replace({ query: { ...this.$route.query, query: this.searchQuery.trim() } });
+
       this.isLoading = true;
       this.alert = false;
+      this.highlightedIdx = -1;
+
+      // minimal encoding to preserve '#'
       const replacedString = this.searchQuery.replace(/#/g, '%23');
       const query = `https://maps.santa-clarita.com/arcgis/rest/services/Property/MapServer/2/query?where=BLDG_ADRES+LIKE+%27%25${replacedString}%25%27&outFields=*&returnGeometry=true&f=pjson`;
       try {
         const response = await fetch(query, { method: 'POST' });
         const data = await response.json();
         this.results = Array.isArray(data.features) ? data.features : [];
+        this.highlightedIdx = this.results.length ? 0 : -1;
       } catch (err) {
         console.error(err);
         this.alert = true;
+        this.results = [];
+        this.highlightedIdx = -1;
       } finally {
         this.isLoading = false;
       }
@@ -260,6 +249,9 @@ export default defineComponent({
       this.results = [];
       this.selectedResult = null;
       this.alert = false;
+      this.highlightedIdx = -1;
+
+      // remove query from URL
       this.$router.replace({ query: {} });
 
       this.$nextTick(() => {
@@ -270,7 +262,6 @@ export default defineComponent({
         }
       });
     },
-
 
     async onShare() {
       try {
@@ -305,6 +296,7 @@ export default defineComponent({
         } else {
           this.results = [];
           this.alert = false;
+          this.highlightedIdx = -1;
         }
       }, 500);
     },
@@ -312,10 +304,15 @@ export default defineComponent({
     selectResult(result: Feature) {
       this.selectedResult = result;
       this.searchQuery = result.attributes.BLDG_ADRES;
-      this.results = [];
+
+      // update URL query param
       this.$router.replace({
         query: { ...this.$route.query, query: this.searchQuery },
       });
+
+      this.results = [];
+      this.highlightedIdx = -1;
+
       if (result.geometry?.x && result.geometry?.y) {
         const statePlaneCalV =
           '+proj=lcc +lat_1=34.03333333333333 +lat_2=35.46666666666667 +lat_0=33.5 +lon_0=-118 +x_0=2000000.0 +y_0=500000.0 +ellps=GRS80 +datum=NAD83 +units=us-ft +no_defs';
@@ -328,6 +325,58 @@ export default defineComponent({
         (this as any).updateAdvancedMarker?.();
       }
     },
+
+    onInputKeydown(e: KeyboardEvent) {
+      if (e.key === 'Enter') {
+        // If an option is highlighted, select it; otherwise just commit text to URL
+        if (this.hasResults && this.highlightedIdx >= 0 && this.highlightedIdx < this.results.length) {
+          e.preventDefault();
+          const item = this.results[this.highlightedIdx];
+          if (item) this.selectResult(item);
+          return;
+        }
+        const val = this.searchQuery.trim();
+        if (val) {
+          e.preventDefault();
+          this.$router.replace({ query: { ...this.$route.query, query: val } });
+          // optionally trigger a search if no dropdown is open
+          if (!this.hasResults) this.onSearch();
+        }
+        return;
+      }
+
+      if (!this.hasResults) return;
+
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        this.moveHighlight(1);
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        this.moveHighlight(-1);
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        this.results = [];
+        this.highlightedIdx = -1;
+      }
+    },
+
+    moveHighlight(delta: number) {
+      const max = this.results.length - 1;
+      if (max < 0) {
+        this.highlightedIdx = -1;
+        return;
+      }
+      let next = this.highlightedIdx + delta;
+      if (next < 0) next = max;
+      if (next > max) next = 0;
+      this.highlightedIdx = next;
+
+      this.$nextTick(() => {
+        const id = `opt-${this.highlightedIdx}`;
+        const el = document.getElementById(id);
+        el?.scrollIntoView({ block: 'nearest' });
+      });
+    },
   },
 });
 </script>
@@ -336,29 +385,30 @@ export default defineComponent({
   <div>
     <!-- Search Container -->
     <div class="relative w-full max-w-[800px] mt-4 mx-auto px-4">
-      <!-- Search bar -->
-      <div class="flex rounded-md border-2 overflow-hidden
-         border-[var(--sc-green)]">
+      <!-- Search bar (combobox-like) -->
+      <div class="flex rounded-md border-2 overflow-hidden border-[var(--sc-green)]" role="combobox"
+        aria-haspopup="listbox" :aria-expanded="hasResults ? 'true' : 'false'" aria-owns="search-listbox"
+        :aria-controls="hasResults ? 'search-listbox' : undefined"
+        :aria-activedescendant="hasResults && highlightedIdx >= 0 ? `opt-${highlightedIdx}` : undefined">
         <!-- relative wrapper for the clear button -->
         <div class="relative flex-1">
-          <input v-model="searchQuery" type="text" placeholder="Enter Your Address..." class="w-full outline-none text-sm px-4 pr-12 py-3
-             bg-white text-gray-700 placeholder-gray-400
-             focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/30" @keyup.enter="onSearch"
-            @input="checkAutoSearch" @keydown.esc="onClear" ref="searchInput" />
+          <input v-model="searchQuery" type="text" placeholder="Enter Your Address..."
+            class="w-full outline-none text-sm px-4 pr-12 py-3 bg-white text-gray-700 placeholder-gray-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/30"
+            aria-autocomplete="list" aria-controls="search-listbox" @input="checkAutoSearch" @keydown="onInputKeydown"
+            @keydown.esc="onClear" ref="searchInput" />
 
           <!-- Clear button -->
-          <button v-if="searchQuery" @click="onClear" type="button" class="absolute right-2 top-1/2 -translate-y-1/2 grid place-items-center
-             w-9 h-9 rounded-md
-             hover:bg-gray-100" aria-label="Clear search" title="Clear">
-            <span class="text-xl leading-none
-                   text-gray-500">&times;</span>
+          <button v-if="searchQuery" @click="onClear" type="button"
+            class="absolute right-2 top-1/2 -translate-y-1/2 grid place-items-center w-9 h-9 rounded-md hover:bg-gray-100"
+            aria-label="Clear search" title="Clear">
+            <span class="text-xl leading-none text-gray-500">&times;</span>
           </button>
         </div>
 
         <!-- Submit button -->
-        <button type="button" class="flex items-center justify-center px-5 text-white
-           hover:opacity-90 active:opacity-80 transition" style="background-color: var(--sc-green); border-radius: 0"
-          @click="onSearch">
+        <button type="button"
+          class="flex items-center justify-center px-5 text-white hover:opacity-90 active:opacity-80 transition"
+          style="background-color: var(--sc-green); border-radius: 0" @click="onSearch">
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192.904 192.904" width="16" aria-hidden="true">
             <path
               d="m190.707 180.101-47.078-47.077c11.702-14.072 18.752-32.142 18.752-51.831C162.381 36.423 125.959 0 81.191 0 36.422 0 0 36.423 0 81.193c0 44.767 36.422 81.187 81.191 81.187 19.688 0 37.759-7.049 51.831-18.751l47.079 47.078a7.474 7.474 0 0 0 5.303 2.197 7.498 7.498 0 0 0 5.303-12.803zM15 81.193C15 44.694 44.693 15 81.191 15c36.497 0 66.189 29.694 66.189 66.193 0 36.496-29.692 66.187-66.189 66.187C44.693 147.38 15 117.689 15 81.193z"
@@ -390,17 +440,16 @@ export default defineComponent({
         </button>
       </div>
 
-      <!-- Dropdown -->
-      <div v-if="results.length && !selectedResult" class="absolute top-full left-0 right-0 z-50 w-full max-h-60 overflow-y-auto
+      <!-- Autocomplete dropdown -->
+      <div v-if="hasResults" id="search-listbox" class="absolute top-full left-0 right-0 z-50 w-full max-h-60 overflow-y-auto
          bg-white text-gray-900 shadow-lg rounded-b-lg border border-gray-200
          scroll-py-2 overscroll-contain" role="listbox" aria-label="Search results">
-        <button v-for="(result, idx) in results" :key="idx" type="button" class="block w-[100%] mx-auto rounded-md text-left text-base font-sans
-           py-2 pr-10 pl-4 outline-none transition-colors duration-150
-           hover:bg-[var(--sc-green)] hover:text-white
-           focus-visible:bg-[var(--sc-green)] focus-visible:text-white
-           focus-visible:ring-2 focus-visible:ring-white
-           focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--sc-green)]" @click="selectResult(result)"
-          :aria-label="`Select ${result.attributes.BLDG_ADRES}`" role="option">
+        <button v-for="(result, idx) in results" :key="idx" type="button" :id="`opt-${idx}`" role="option"
+          :aria-selected="highlightedIdx === idx ? 'true' : 'false'" class="block w-full mx-auto rounded-md text-left text-base font-sans
+           py-2 pr-10 pl-3 outline-none transition-colors duration-150"
+          :class="highlightedIdx === idx ? 'bg-[var(--sc-green)] text-white' : 'bg-white text-gray-900 hover:bg-gray-50'"
+          @mouseenter="highlightedIdx = idx" @mousedown.prevent="selectResult(result)"
+          :aria-label="`Select ${result.attributes.BLDG_ADRES}`">
           <div class="truncate">{{ result.attributes.BLDG_ADRES }}</div>
         </button>
       </div>
