@@ -391,18 +391,19 @@ export default defineComponent({
       </div>
 
       <!-- Dropdown -->
-      <div v-if="results.length && !selectedResult" class="absolute top-full left-0 right-0 w-full z-50 max-h-[240px] overflow-y-auto py-2 shadow-lg
-         rounded-b-lg bg-white text-gray-800" aria-label="Search results">
-        <button v-for="(result, idx) in results" :key="idx" type="button" class="w-[95%] mx-auto mb-2 p-3 rounded-lg transition-colors duration-200
-           font-[helvetica] text-left border border-[var(--sc-green)]
-           bg-white hover:bg-[var(--sc-green)] hover:text-white
-           focus:outline-none focus:ring-2 focus:ring-emerald-500/30
-           focus:bg-[var(--sc-green)] focus:text-white" @click="selectResult(result)"
-          :aria-label="`Select ${result.attributes.BLDG_ADRES}`">
-          <div class="text-base">{{ result.attributes.BLDG_ADRES }}</div>
+      <div v-if="results.length && !selectedResult" class="absolute top-full left-0 right-0 z-50 w-full max-h-60 overflow-y-auto
+         bg-white text-gray-900 shadow-lg rounded-b-lg border border-gray-200
+         scroll-py-2 overscroll-contain" role="listbox" aria-label="Search results">
+        <button v-for="(result, idx) in results" :key="idx" type="button" class="block w-[100%] mx-auto rounded-md text-left text-base font-sans
+           py-2 pr-10 pl-4 outline-none transition-colors duration-150
+           hover:bg-[var(--sc-green)] hover:text-white
+           focus-visible:bg-[var(--sc-green)] focus-visible:text-white
+           focus-visible:ring-2 focus-visible:ring-white
+           focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--sc-green)]" @click="selectResult(result)"
+          :aria-label="`Select ${result.attributes.BLDG_ADRES}`" role="option">
+          <div class="truncate">{{ result.attributes.BLDG_ADRES }}</div>
         </button>
       </div>
-
     </div>
 
     <!-- Google Maps -->
