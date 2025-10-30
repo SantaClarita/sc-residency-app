@@ -1,6 +1,7 @@
 <script lang="ts">
 import { defineComponent } from 'vue';
 import proj4 from 'proj4';
+import { GoogleMap, AdvancedMarker } from 'vue3-google-map';
 
 interface Feature {
   attributes: Record<string, any>;
@@ -9,10 +10,13 @@ interface Feature {
 
 export default defineComponent({
   name: 'SearchBar',
+  components: { GoogleMap, AdvancedMarker },
+
   data() {
     return {
       center: { lat: 40.689247, lng: -74.044502 },
       markerPosition: null as { lat: number; lng: number } | null,
+
       searchQuery: '',
       maxResults: 20,
       isLoading: false,
@@ -22,10 +26,12 @@ export default defineComponent({
       debounceTimer: null as number | null,
       optionRefs: [] as (HTMLElement | null)[],
       shareCopied: false,
-      advancedMarker: null as any,
-      mapId: 'DEMO_MAP_ID',
+
+      mapId: 'DEMO_MAP_ID', // replace with your real Map ID
+
       disclaimerText:
         'Every reasonable effort has been made to ensure the accuracy of the presented information. However, the City of Santa Clarita assumes no liability for any errors or omissions.',
+
       fieldMap: {
         BLDG_ADRES: 'Street Address',
         JURIS: 'Jurisdiction',
@@ -74,17 +80,8 @@ export default defineComponent({
         'Nearby/Context': ['XSTREETMAJ', 'XSTREETMIN', 'ANNEX'],
       },
 
-      // NEW: keyboard highlight index
       highlightedIdx: -1,
     };
-  },
-
-  beforeUnmount() {
-    const marker: any = (this as any).advancedMarker;
-    if (marker) {
-      if (marker.setMap) marker.setMap(null);
-      else marker.map = null;
-    }
   },
 
   computed: {
@@ -96,11 +93,8 @@ export default defineComponent({
       if (!this.selectedResult) return [];
       return Object.entries(this.fieldMap).map(([fieldKey, label]) => {
         let value = this.selectedResult!.attributes[fieldKey];
-        if (!value || (typeof value === 'string' && value.trim() === '')) {
-          value = 'N/A';
-        } else if (typeof value === 'object') {
-          value = JSON.stringify(value);
-        }
+        if (!value || (typeof value === 'string' && value.trim() === '')) value = 'N/A';
+        else if (typeof value === 'object') value = JSON.stringify(value);
         return { fieldKey, label, value };
       });
     },
@@ -171,65 +165,19 @@ export default defineComponent({
         }
       },
     },
-    markerPosition() {
-      (this as any).updateAdvancedMarker?.();
-    },
-    async selectedResult() {
-      if (!this.selectedResult) return;
-      (this as any).updateAdvancedMarker?.();
-    },
   },
 
   methods: {
-    onMapReady() {
-      (this as any).updateAdvancedMarker?.();
-    },
-    async updateAdvancedMarker() {
-      const g: any = (window as any).google;
-      const mapRef: any = this.$refs.mapRef as any;
-      const map = mapRef && mapRef.$mapObject;
-      if (!g || !map) return;
-
-      if (this.markerPosition) {
-        if (this.advancedMarker) {
-          this.advancedMarker.position = this.markerPosition;
-          if (!this.advancedMarker.map && this.advancedMarker.setMap) {
-            this.advancedMarker.setMap(map);
-          } else if (!this.advancedMarker.map) {
-            this.advancedMarker.map = map;
-          }
-          return;
-        }
-
-        if (!g.maps?.marker?.AdvancedMarkerElement && g.maps?.importLibrary) {
-          await g.maps.importLibrary('marker');
-        }
-        if (!g.maps?.marker?.AdvancedMarkerElement) {
-          console.warn('AdvancedMarkerElement not available. Ensure vector Map ID and marker library are configured.');
-          return;
-        }
-        this.advancedMarker = new g.maps.marker.AdvancedMarkerElement({
-          map,
-          position: this.markerPosition,
-        });
-      } else if (this.advancedMarker) {
-        if (this.advancedMarker.setMap) this.advancedMarker.setMap(null);
-        else this.advancedMarker.map = null;
-        this.advancedMarker = null;
-      }
-    },
-
     async onSearch() {
       if (!this.searchQuery?.trim()) return;
-      // keep URL in sync (like your select example)
+
       this.$router.replace({ query: { ...this.$route.query, query: this.searchQuery.trim() } });
 
       this.isLoading = true;
       this.alert = false;
       this.highlightedIdx = -1;
 
-      // minimal encoding to preserve '#'
-      const replacedString = this.searchQuery.replace(/#/g, '%23');
+      const replacedString = encodeURIComponent(this.searchQuery);
 
       const query =
         `https://maps.santa-clarita.com/arcgis/rest/services/Property/MapServer/2/query` +
@@ -240,9 +188,8 @@ export default defineComponent({
         `&resultRecordCount=${this.maxResults}` +
         `&f=pjson`;
 
-
       try {
-        const response = await fetch(query, { method: 'POST' });
+        const response = await fetch(query); // GET
         const data = await response.json();
         this.results = Array.isArray(data.features) ? data.features : [];
         this.highlightedIdx = this.results.length ? 0 : -1;
@@ -262,25 +209,20 @@ export default defineComponent({
       this.selectedResult = null;
       this.alert = false;
       this.highlightedIdx = -1;
-
-      // remove query from URL
       this.$router.replace({ query: {} });
 
       this.$nextTick(() => {
         const el = this.$refs.searchInput as HTMLInputElement | undefined;
-        if (el) {
-          el.focus();
-          el.setSelectionRange?.(0, 0);
-        }
+        el?.focus();
+        el?.setSelectionRange?.(0, 0);
       });
     },
 
     async onShare() {
       try {
         const url = window.location.href;
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          await navigator.clipboard.writeText(url);
-        } else {
+        if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(url);
+        else {
           const temp = document.createElement('input');
           temp.value = url;
           document.body.appendChild(temp);
@@ -289,9 +231,7 @@ export default defineComponent({
           document.body.removeChild(temp);
         }
         this.shareCopied = true;
-        window.setTimeout(() => {
-          this.shareCopied = false;
-        }, 2000);
+        window.setTimeout(() => (this.shareCopied = false), 2000);
       } catch (e) {
         console.error('Failed to copy link', e);
         alert('Unable to copy link. You can copy the address bar URL.');
@@ -303,9 +243,8 @@ export default defineComponent({
       if (this.debounceTimer) clearTimeout(this.debounceTimer);
       this.debounceTimer = window.setTimeout(() => {
         const length = this.searchQuery.trim().length;
-        if (length >= 2) {
-          this.onSearch();
-        } else {
+        if (length >= 2) this.onSearch();
+        else {
           this.results = [];
           this.alert = false;
           this.highlightedIdx = -1;
@@ -317,10 +256,7 @@ export default defineComponent({
       this.selectedResult = result;
       this.searchQuery = result.attributes.BLDG_ADRES;
 
-      // update URL query param
-      this.$router.replace({
-        query: { ...this.$route.query, query: this.searchQuery },
-      });
+      this.$router.replace({ query: { ...this.$route.query, query: this.searchQuery } });
 
       this.results = [];
       this.highlightedIdx = -1;
@@ -334,7 +270,6 @@ export default defineComponent({
         const [lng, lat] = proj4('EPSG:2229', 'EPSG:4326', [result.geometry.x, result.geometry.y]);
         this.center = { lat, lng };
         this.markerPosition = { lat, lng };
-        (this as any).updateAdvancedMarker?.();
       }
     },
 
@@ -359,7 +294,6 @@ export default defineComponent({
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
         this.selectResult(item);
-        // move focus back to input for continuity
         this.$nextTick(() => (this.$refs.searchInput as HTMLInputElement)?.focus());
         return;
       }
@@ -370,15 +304,11 @@ export default defineComponent({
         this.$nextTick(() => (this.$refs.searchInput as HTMLInputElement)?.focus());
         return;
       }
-      if (e.key === 'Tab' && (e as any).shiftKey) {
-        // shift+tab from first option goes back to input
-        if (idx === 0) {
-          e.preventDefault();
-          this.$nextTick(() => (this.$refs.searchInput as HTMLInputElement)?.focus());
-        }
+      if (e.key === 'Tab' && (e as any).shiftKey && idx === 0) {
+        e.preventDefault();
+        this.$nextTick(() => (this.$refs.searchInput as HTMLInputElement)?.focus());
       }
     },
-
 
     onInputKeydown(e: KeyboardEvent) {
       if (e.key === 'Tab' && this.hasResults) {
@@ -388,7 +318,6 @@ export default defineComponent({
         return;
       }
       if (e.key === 'Enter') {
-        // If an option is highlighted, select it; otherwise just commit text to URL
         if (this.hasResults && this.highlightedIdx >= 0 && this.highlightedIdx < this.results.length) {
           e.preventDefault();
           const item = this.results[this.highlightedIdx];
@@ -399,7 +328,6 @@ export default defineComponent({
         if (val) {
           e.preventDefault();
           this.$router.replace({ query: { ...this.$route.query, query: val } });
-          // optionally trigger a search if no dropdown is open
           if (!this.hasResults) this.onSearch();
         }
         return;
@@ -433,8 +361,7 @@ export default defineComponent({
 
       this.$nextTick(() => {
         const id = `opt-${this.highlightedIdx}`;
-        const el = document.getElementById(id);
-        el?.scrollIntoView({ block: 'nearest' });
+        document.getElementById(id)?.scrollIntoView({ block: 'nearest' });
       });
     },
   },
@@ -450,14 +377,13 @@ export default defineComponent({
         aria-haspopup="listbox" :aria-expanded="hasResults ? 'true' : 'false'" aria-owns="search-listbox"
         :aria-controls="hasResults ? 'search-listbox' : undefined"
         :aria-activedescendant="hasResults && highlightedIdx >= 0 ? `opt-${highlightedIdx}` : undefined">
-        <!-- relative wrapper for the clear button -->
         <div class="relative flex-1">
           <input v-model="searchQuery" type="text" placeholder="Enter Your Address..."
             class="w-full outline-none text-sm px-4 pr-12 py-3 bg-white text-gray-700 placeholder-gray-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/30"
             aria-autocomplete="list" aria-controls="search-listbox" @input="checkAutoSearch" @keydown="onInputKeydown"
             @keydown.esc="onClear" ref="searchInput" />
 
-          <!-- Clear button -->
+          <!-- Clear -->
           <button v-if="searchQuery" @click="onClear" type="button"
             class="absolute right-2 top-1/2 -translate-y-1/2 grid place-items-center w-9 h-9 rounded-md hover:bg-gray-100"
             aria-label="Clear search" title="Clear">
@@ -465,7 +391,7 @@ export default defineComponent({
           </button>
         </div>
 
-        <!-- Submit button -->
+        <!-- Submit -->
         <button type="button"
           class="flex items-center justify-center px-5 text-white hover:opacity-90 active:opacity-80 transition"
           style="background-color: var(--sc-green); border-radius: 0" @click="onSearch">
@@ -479,18 +405,17 @@ export default defineComponent({
 
       <p class="mt-2 text-xs leading-relaxed text-gray-600 italic text-left" role="note" aria-label="Disclaimer">
         <strong class="not-italic text-gray-700">Disclaimer:</strong>
-        Every reasonable effort has been made to ensure the accuracy of the presented information. However, the City of
-        Santa Clarita assumes no liability for any errors or omissions.
+        {{ disclaimerText }}
       </p>
 
       <!-- Actions -->
       <div v-if="selectedResult" class="flex items-center justify-end gap-4">
         <button type="button" :disabled="!selectedResult" @click="onShare" class="inline-flex items-center gap-2 mt-2 px-3 py-2 rounded-[10px] font-bold tracking-wider transition
-          focus:outline-none focus:ring-2 focus:ring-emerald-500/30
-          disabled:opacity-50 disabled:cursor-not-allowed
-          hover:text-[var(--sc-green)]" :class="shareCopied ? 'text-[var(--sc-green)]' : 'text-[var(--sc-blue)]'"
-          title="Copy shareable link" aria-label="Copy shareable link">
-          <!-- share icon -->
+                 focus:outline-none focus:ring-2 focus:ring-emerald-500/30
+                 disabled:opacity-50 disabled:cursor-not-allowed
+                 hover:text-[var(--sc-green)]"
+          :class="shareCopied ? 'text-[var(--sc-green)]' : 'text-[var(--sc-blue)]'" title="Copy shareable link"
+          aria-label="Copy shareable link">
           <svg width="20" height="20" viewBox="0 0 15 15" fill="none" xmlns="http://www.w3.org/2000/svg">
             <path fill-rule="evenodd" clip-rule="evenodd"
               d="M3.5 5.00006C3.22386 5.00006 3 5.22392 3 5.50006L3 11.5001C3 11.7762 3.22386 12.0001 3.5 12.0001L11.5 12.0001C11.7761 12.0001 12 11.7762 12 11.5001L12 5.50006C12 5.22392 11.7761 5.00006 11.5 5.00006L10.25 5.00006C9.97386 5.00006 9.75 4.7762 9.75 4.50006C9.75 4.22392 9.97386 4.00006 10.25 4.00006L11.5 4.00006C12.3284 4.00006 13 4.67163 13 5.50006L13 11.5001C13 12.3285 12.3284 13.0001 11.5 13.0001L3.5 13.0001C2.67157 13.0001 2 12.3285 2 11.5001L2 5.50006C2 4.67163 2.67157 4.00006 3.5 4.00006L4.75 4.00006C5.02614 4.00006 5.25 4.22392 5.25 4.50006C5.25 4.7762 5.02614 5.00006 4.75 5.00006L3.5 5.00006ZM7 1.6364L5.5682 3.0682C5.39246 3.24393 5.10754 3.24393 4.9318 3.0682C4.75607 2.89246 4.75607 2.60754 4.9318 2.4318L7.1818 0.181802C7.26619 0.09741 7.38065 0.049999 7.5 0.049999C7.61935 0.049999 7.73381 0.09741 7.8182 0.181802L10.0682 2.4318C10.2439 2.60754 10.2439 2.89246 10.0682 3.0682C9.89246 3.24393 9.60754 3.24393 9.4318 3.0682L8 1.6364L8 8.5C8 8.77614 7.77614 9 7.5 9C7.22386 9 7 8.77614 7 8.5L7 1.6364Z"
@@ -502,15 +427,15 @@ export default defineComponent({
 
       <!-- Autocomplete dropdown -->
       <div v-if="hasResults" id="search-listbox" class="absolute top-full left-0 right-0 z-50 w-full max-h-60 overflow-y-auto
-         bg-white text-gray-900 shadow-lg rounded-b-lg border border-gray-200
-         scroll-py-2 overscroll-contain" role="listbox" aria-label="Search results">
+               bg-white text-gray-900 shadow-lg rounded-b-lg border border-gray-200
+               scroll-py-2 overscroll-contain" role="listbox" aria-label="Search results">
         <button v-for="(result, idx) in results" :key="idx" type="button" :id="`opt-${idx}`" role="option"
           :aria-selected="highlightedIdx === idx ? 'true' : 'false'" class="block w-full mx-auto rounded-md text-left text-base font-sans
-         py-2 pr-10 pl-3 outline-none transition-colors duration-150"
+                 py-2 pr-10 pl-3 outline-none transition-colors duration-150"
           :class="highlightedIdx === idx ? 'bg-[var(--sc-green)] text-white' : 'bg-white text-gray-900 hover:bg-gray-50'"
           @mouseenter="highlightedIdx = idx" @focus="highlightedIdx = idx"
           @keydown="onOptionKeydown($event, idx, result)" @mousedown.prevent="selectResult(result)"
-          :ref="el => optionRefs[idx] = el as unknown as HTMLElement"
+          :ref="el => (optionRefs[idx] = el as unknown as HTMLElement)"
           :aria-label="`Select ${result.attributes.BLDG_ADRES}`">
           <div class="truncate">{{ result.attributes.BLDG_ADRES }}</div>
         </button>
@@ -519,9 +444,10 @@ export default defineComponent({
 
     <!-- Google Maps -->
     <div v-if="selectedResult" class="flex justify-center mt-3 px-4">
-      <GMapMap ref="mapRef" @tilesloaded="onMapReady" :center="center" :zoom="18" map-type-id="roadmap"
-        :options="{ zoomControl: true, mapId }" class="w-full max-w-[768px] h-[40vh]">
-      </GMapMap>
+      <GoogleMap api-key="AIzaSyDKVsRqiLLPd_TmbcPhdQFiuBdFpqmwcyY" :mapId="mapId" class="w-full max-w-[768px] h-[40vh]"
+        :center="center" :zoom="15">
+        <AdvancedMarker :options="{ position: markerPosition ?? center }" />
+      </GoogleMap>
     </div>
 
     <!-- Grouped results -->
