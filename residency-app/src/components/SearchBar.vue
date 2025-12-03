@@ -252,6 +252,15 @@ export default defineComponent({
       }, 500);
     },
 
+    getFieldClasses(field: { fieldKey: string; value: any }) {
+      const baseClasses = 'p-3 rounded-lg border-2 flex flex-col gap-1';
+      if (field.fieldKey === 'JURIS') {
+        const isCity = (field.value ?? '').toString().trim().toUpperCase() === 'CITY';
+        return [baseClasses, isCity ? 'bg-green-100 border-green-300' : 'bg-red-100 border-red-300'];
+      }
+      return [baseClasses, 'bg-white border-gray-300'];
+    },
+
     selectResult(result: Feature) {
       this.selectedResult = result;
       this.searchQuery = result.attributes.BLDG_ADRES;
@@ -456,7 +465,7 @@ export default defineComponent({
         <h3 class="text-xl font-bold text-[var(--sc-green)] mb-3 pb-1">{{ groupName }}</h3>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
           <div v-for="field in fields" :key="field.fieldKey"
-            class="bg-white p-3 rounded-lg border-2 border-gray-300 flex flex-col gap-1">
+            :class="getFieldClasses(field)">
             <div class="text-neutral-700 font-semibold">{{ field.label }}</div>
             <div class="text-black">{{ field.value }}</div>
           </div>
