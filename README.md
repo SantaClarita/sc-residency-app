@@ -5,7 +5,7 @@ Updated Residency App for the City of Santa Clarita
 ## Contributors
 
 - Kylie O'Donnell (@kylieodonnell) – Primary developer for the  implementation of this application during her internship with the City of Santa Clarita, Santa Clarita AppDev (Summer 2025).
-- Christopher Hernandez (@chernandez)
+- Christopher Hernandez (@chernandez1993)
 
 # Running on the Development Environment
 
