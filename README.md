@@ -1,6 +1,7 @@
 # sc-residency-app
 
-Updated Residency App for the City of Santa Clarita
+[Santa Clarita Residency App](https://santaclarita.gov/informationservices/santa-clarita-residency-app/)  
+Updated Residency App for the City of Santa Clarita.
 
 ## Contributors
 
