@@ -3,6 +3,23 @@ import { defineComponent } from 'vue';
 import proj4 from 'proj4';
 import { GoogleMap, AdvancedMarker } from 'vue3-google-map';
 
+const COUNCIL_DISTRICT_REPS: Record<string, string> = {
+  '1': 'Pasty Ayala',
+  '2': 'Brett Haddoak',
+  '3': 'Jason Gibbs',
+  '4': 'Laurene Weste',
+  '5': 'Kelvin Driscoll',
+};
+
+function formatCouncilDistrict(rawValue: unknown): string {
+  const raw = (rawValue ?? '').toString().trim();
+  if (!raw) return 'N/A';
+
+  const match = raw.match(/\b([1-5])\b/);
+  const rep = match?.[1] ? COUNCIL_DISTRICT_REPS[match[1]] : undefined;
+  return rep ? `${raw} - ${rep} (City Council Rep)` : raw;
+}
+
 interface Feature {
   attributes: Record<string, any>;
   geometry?: { x: number; y: number };
@@ -138,7 +155,10 @@ export default defineComponent({
 
           const label = this.fieldMap[fieldKey];
           if (!label) continue;
-          let value = attrs[fieldKey];
+          let value =
+            fieldKey === 'CouncilDis'
+              ? formatCouncilDistrict(attrs[fieldKey])
+              : attrs[fieldKey];
           if (!value || (typeof value === 'string' && value.trim() === '')) value = 'N/A';
           items.push({ fieldKey, label, value });
         }
